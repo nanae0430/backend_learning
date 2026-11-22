@@ -134,14 +134,22 @@ def get_task_status(doc_id: int):
     return {"doc_id": doc_id, "status": status}
 
 
-@app.post("/documents/upload", status_code=202)
+@app.post("/documents/upload", status_code=201)
 def upload_document(file: UploadFile = File(...)):
+    source = Path(file.filename)
+    if source.suffix.lower() != ".txt":
+        raise HTTPException(404, detail="Only TXT files are allowed")
+
+    max_size = 2 * 1024 * 1024
+    if file.size is not None and file.size > max_size:
+        raise HTTPException(413, detail="File too large")
+
     folder = Path("uploads")
     folder.mkdir(parents=True, exist_ok=True)
-    source = Path(file.filename)
+
     saved_name = f"{uuid.uuid4().hex}{source.suffix}"
     destination = folder / saved_name
     with open(destination, "wb") as dst:
         shutil.copyfileobj(file.file, dst)
 
-    return {"filename": file.filename, "save_as": saved_name}
+    return {"filename": file.filename, "saved_as": saved_name}
