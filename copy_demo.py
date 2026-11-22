@@ -1,5 +1,5 @@
 from pathlib import Path
-import shutil
+import shutil, uuid
 
 # 1. 定义源文件路径
 source = Path("test.txt")
@@ -9,7 +9,10 @@ source = Path("test.txt")
 folder = Path("uploads")
 # 3. 拼接目标文件路径
 folder.mkdir(parents=True, exist_ok=True)
-destination = folder / "test.txt"
+
+saved_name = uuid.uuid4().hex + source.suffix
+
+destination = folder / saved_name
 # 4. 打开源文件和目标文件
 
 # 5. 复制文件内容
