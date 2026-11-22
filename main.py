@@ -1,4 +1,12 @@
-from fastapi import FastAPI, HTTPException, Response, Depends, BackgroundTasks
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Response,
+    UploadFile,
+    BackgroundTasks,
+    File,
+    Depends,
+)
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
@@ -11,7 +19,8 @@ from schemas import (
     DocumentUpdate,
 )
 from redis_demo import r, cached_search
-import asyncio, time
+import asyncio, time, uuid, shutil
+from pathlib import Path
 
 app = FastAPI()
 
@@ -123,3 +132,16 @@ def get_task_status(doc_id: int):
     if status is None:
         raise HTTPException(404, detail="Document not found")
     return {"doc_id": doc_id, "status": status}
+
+
+@app.post("/documents/upload", status_code=202)
+def upload_document(file: UploadFile = File(...)):
+    folder = Path("uploads")
+    folder.mkdir(parents=True, exist_ok=True)
+    source = Path(file.filename)
+    saved_name = f"{uuid.uuid4().hex}{source.suffix}"
+    destination = folder / saved_name
+    with open(destination, "wb") as dst:
+        shutil.copyfileobj(file.file, dst)
+
+    return {"filename": file.filename, "save_as": saved_name}
