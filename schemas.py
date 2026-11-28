@@ -52,3 +52,28 @@ class SearchResponse(BaseModel):
     query: str
     top_k: int
     results: list[SearchResult]
+
+
+if __name__ == "__main__":
+    from schemas import SearchResponse
+
+    data = {
+        "query": "Transformer",
+        "top_k": 1,
+        "results": [
+            {
+                "chunk": {
+                    "chunk_id": "chunk_001",
+                    "doc_id": "doc_001",
+                    "start_char": 0,
+                    "end_char": 100,
+                    "text": "Transformer uses self-attention.",
+                },
+                "score": 0.92,
+            }
+        ],
+    }
+
+    response = SearchResponse(**data)
+
+    print(response.model_dump())
