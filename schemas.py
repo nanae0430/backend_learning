@@ -33,3 +33,22 @@ class DocumentCreate(BaseModel):
 
 class DocumentUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
+
+
+class ChunkResponse(BaseModel):
+    chunk_id: str
+    doc_id: str
+    start_char: int
+    end_char: int
+    text: str
+
+
+class SearchResult(BaseModel):
+    chunk: ChunkResponse
+    score: float
+
+
+class SearchResponse(BaseModel):
+    query: str
+    top_k: int
+    results: list[SearchResult]

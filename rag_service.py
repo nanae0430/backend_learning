@@ -20,12 +20,12 @@ class RAGService:
 
     def search(self, query, top_k=5, retrieval_k=10):
         return retrieve(
-            query,
-            self.embeddings,
-            self.chunks,
-            self.bm25_index,
-            self.embedding_model,
-            self.reranker_model,
-            retrieval_k,
-            top_k,
+            query=query,
+            embeddings=self.embeddings,
+            chunks=self.chunks,
+            bm25_index=self.bm25_index,
+            embedding_model=self.embedding_model,
+            reranker_model=self.reranker_model,
+            retrieval_k=retrieval_k,
+            top_k=top_k,
         )
