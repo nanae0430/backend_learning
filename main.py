@@ -138,7 +138,7 @@ def get_task_status(doc_id: int):
 def upload_document(file: UploadFile = File(...)):
     source = Path(file.filename)
     if source.suffix.lower() != ".txt":
-        raise HTTPException(404, detail="Only TXT files are allowed")
+        raise HTTPException(400, detail="Only TXT files are allowed")
 
     max_size = 2 * 1024 * 1024
     if file.size is not None and file.size > max_size:
