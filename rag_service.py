@@ -17,3 +17,15 @@ class RAGService:
         self.embeddings, self.chunks = load_index(index_dir)
 
         self.bm25_index = load_bm25_index(index_dir)
+
+    def search(self, query, top_k=5, retrieval_k=10):
+        return retrieve(
+            query,
+            self.embeddings,
+            self.chunks,
+            self.bm25_index,
+            self.embedding_model,
+            self.reranker_model,
+            retrieval_k,
+            top_k,
+        )
