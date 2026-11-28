@@ -7,6 +7,7 @@ from fastapi import (
     File,
     Depends,
 )
+from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
@@ -21,8 +22,21 @@ from schemas import (
 from redis_demo import r, cached_search
 import asyncio, time, uuid, shutil
 from pathlib import Path
+from rag_service import RAGService
 
-app = FastAPI()
+index_dir = Path(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.rag_service = RAGService(index_dir=index_dir)
+
+    yield
+
+    app.state.rag_service = None
+
+
+app = FastAPI(lifespan=lifespan)
 
 documents = {
     123: {"title": "Transformer"},
