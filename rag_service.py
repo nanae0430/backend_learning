@@ -27,5 +27,5 @@ class RAGService:
             embedding_model=self.embedding_model,
             reranker_model=self.reranker_model,
             retrieval_k=retrieval_k,
-            top_k=top_k,
+            final_k=top_k,
         )
