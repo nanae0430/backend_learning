@@ -4,6 +4,7 @@ from fastapi import (
     Response,
     UploadFile,
     BackgroundTasks,
+    Request,
     File,
     Depends,
 )
@@ -18,11 +19,13 @@ from schemas import (
     AskRequest,
     DocumentCreate,
     DocumentUpdate,
+    SearchResponse,
 )
 from redis_demo import r, cached_search
 import asyncio, time, uuid, shutil
 from pathlib import Path
 from rag_service import RAGService
+from dataclasses import asdict
 
 index_dir = Path(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
 
@@ -49,9 +52,14 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/search")
-def search(query: str, top_k: int = 5):
-    return cached_search(query, top_k)
+@app.get("/search", response_model=SearchResponse)
+def search(query: str, request: Request, top_k: int = 5):
+    result = request.app.state.rag_service(query, top_k)
+    for chunk, score in result:
+        chunk = asdict(chunk)
+        score = float(score)
+
+    return result
 
 
 @app.get("/documents/{doc_id}", response_model=DocumentResponse)
