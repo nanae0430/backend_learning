@@ -31,3 +31,13 @@ class RAGService:
             retrieval_k=retrieval_k,
             final_k=top_k,
         )
+
+    def reload_index(self, new_index_dir):
+
+        # TODO 1：加载新 Embeddings 和 Chunks
+        embeddings, chunks = load_index(new_index_dir)
+        # TODO 2：加载新 BM25 索引
+        bm25_index = load_bm25_index(new_index_dir)
+        # TODO 3：把三个新资源组成元组
+        # 一次性赋值给 self.index_snapshot
+        self.index_snapshot = embeddings, chunks, bm25_index
