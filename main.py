@@ -20,9 +20,10 @@ from schemas import (
     DocumentCreate,
     DocumentUpdate,
     SearchResponse,
+    SourceResponse,
 )
 from redis_demo import r, cached_search
-import asyncio, time, uuid, shutil
+import asyncio, time, uuid, shutil, re
 from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
@@ -30,7 +31,7 @@ from index_tasks import rebuild_index_task
 from openai import OpenAI
 from dotenv import dotenv_values
 
-index_dir = Path(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
+index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 
 @asynccontextmanager
@@ -107,10 +108,25 @@ def ask(request: AskRequest, http_request: Request):
         model=http_request.app.state.llm_model,
         top_k=request.top_k,
     )
+
+    citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
+    citation_ids = set(citation_ids)
+    sources = []
+    for citation_id in sorted(citation_ids):
+        chunk, score = results[citation_id - 1]
+        source = {
+            "citation_id": citation_id,
+            "chunk_id": chunk.chunk_id,
+            "doc_id": chunk.doc_id,
+            "text": chunk.text,
+            "score": score,
+        }
+        sources.append(source)
     return {
         "answer": answer,
         "top_k": request.top_k,
         "rerank": request.rerank,
+        "sources": sources,
     }
 
 

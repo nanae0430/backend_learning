@@ -8,12 +8,6 @@ class AskRequest(BaseModel):
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
 
 
-class AskResponse(BaseModel):
-    answer: str
-    top_k: int
-    rerank: bool
-
-
 class PostRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     category: str = Field(min_length=1, max_length=50)
@@ -52,6 +46,21 @@ class SearchResponse(BaseModel):
     query: str
     top_k: int
     results: list[SearchResult]
+
+
+class SourceResponse(BaseModel):
+    citation_id: int
+    chunk_id: str
+    doc_id: str
+    text: str
+    score: float
+
+
+class AskResponse(BaseModel):
+    answer: str
+    top_k: int
+    rerank: bool
+    sources: list[SourceResponse]
 
 
 if __name__ == "__main__":
