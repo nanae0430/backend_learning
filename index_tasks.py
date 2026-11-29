@@ -1,8 +1,9 @@
 from RAG.pipeline.index_builder import build_index
 from redis_demo import r
+from rag_service import RAGService
 
 
-def rebuild_index_task(task_id, source_dir, target_dir, model):
+def rebuild_index_task(task_id, source_dir, target_dir, rag_service: RAGService):
 
     key = f"index_task:{task_id}:status"
 
@@ -11,7 +12,8 @@ def rebuild_index_task(task_id, source_dir, target_dir, model):
     try:
         # TODO 2：调用 build_index()
         # 参数：source_dir、target_dir、model
-        build_index(source_dir, target_dir, model)
+        build_index(source_dir, target_dir, rag_service.embedding_model)
+        rag_service.reload_index(target_dir)
         # TODO 3：设置 SUCCESS 状态
         r.set(key, "SUCCESS", ex=3600)
 

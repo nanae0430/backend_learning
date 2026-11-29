@@ -186,7 +186,7 @@ def upload_document(
         task_id=task_id,
         source_dir=folder,
         target_dir=target_dir,
-        model=request.app.state.rag_service.embedding_model,
+        rag_service=request.app.state.rag_service,
     )
 
     return {
