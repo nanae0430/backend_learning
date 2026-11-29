@@ -40,3 +40,10 @@ if __name__ == "__main__":
 
     for chunk, score in results:
         print(chunk.text, score)
+
+    prompt, results = service.prepare_answer(
+        query="Who is Miku?",
+        top_k=3,
+    )
+
+    print(prompt)
