@@ -33,3 +33,10 @@ if __name__ == "__main__":
     print("Embedding shape:", service.index_snapshot[0].shape)
     print("Chunk count:", len(service.index_snapshot[1]))
     print("BM25 documents:", service.index_snapshot[2]["num_docs"])
+    results = service.search(
+        query="新上传文档中的一个独特问题",
+        top_k=4,
+    )
+
+    for chunk, score in results:
+        print(chunk.text, score)
