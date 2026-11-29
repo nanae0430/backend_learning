@@ -54,10 +54,8 @@ def health():
 
 @app.get("/search", response_model=SearchResponse)
 def search(query: str, request: Request, top_k: int = 5):
-    result = request.app.state.rag_service(query, top_k)
-    for chunk, score in result:
-        chunk = asdict(chunk)
-        score = float(score)
+    result = request.app.state.rag_service.search(query, top_k)
+    result = [(asdict(chunk), float(score)) for chunk, score in result]
 
     return result
 
