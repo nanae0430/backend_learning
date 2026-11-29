@@ -14,16 +14,18 @@ class RAGService:
 
         self.reranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
 
-        self.embeddings, self.chunks = load_index(index_dir)
+        embeddings, chunks = load_index(index_dir)
+        bm25_index = load_bm25_index(index_dir)
 
-        self.bm25_index = load_bm25_index(index_dir)
+        self.index_snapshot = (embeddings, chunks, bm25_index)
 
     def search(self, query, top_k=5, retrieval_k=10):
+        embeddings, chunks, bm25_index = self.index_snapshot
         return retrieve(
             query=query,
-            embeddings=self.embeddings,
-            chunks=self.chunks,
-            bm25_index=self.bm25_index,
+            embeddings=embeddings,
+            chunks=chunks,
+            bm25_index=bm25_index,
             embedding_model=self.embedding_model,
             reranker_model=self.reranker_model,
             retrieval_k=retrieval_k,

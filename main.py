@@ -178,7 +178,7 @@ def upload_document(
         shutil.copyfileobj(file.file, dst)
 
     task_id = uuid.uuid4().hex
-    target_dir = Path("index_updating") / task_id
+    target_dir = Path("indexes") / task_id
     key = f"index_task:{task_id}:status"
     r.set(key, "PENDING", ex=3600)
     background_tasks.add_task(
