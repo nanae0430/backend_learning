@@ -1,5 +1,6 @@
 from sentence_transformers import SentenceTransformer, CrossEncoder
 
+from RAG.pipeline.generator import generate_answer
 from RAG.pipeline.storage import load_index, load_bm25_index
 from RAG.pipeline.query_pipeline import retrieve
 from RAG.pipeline.prompt_builder import build_prompt
@@ -55,3 +56,13 @@ class RAGService:
         prompt = build_prompt(query, results)
         # 3. 返回 prompt 和 results
         return prompt, results
+
+    def answer(self, query, client, model, top_k=5):
+        # 1. 调用 self.prepare_answer()
+        # 获得 prompt 和 results
+        prompt, results = self.prepare_answer(query, top_k)
+        # 2. 调用 generate_answer()
+        # 获得 LLM 返回的答案
+        answer = generate_answer(prompt, client, model)
+        # 3. 返回 answer 和 results
+        return answer, results
