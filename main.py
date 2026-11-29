@@ -195,3 +195,18 @@ def upload_document(
         "task_id": task_id,
         "status": "PENDING",
     }
+
+
+@app.get("/index-tasks/{task_id}")
+def get_index_task_status(task_id: str):
+
+    # 1. 根据 task_id 生成 Redis Key
+    key = f"index_task:{task_id}:status"
+    # 2. 从 Redis 查询状态
+    status = r.get(key)
+
+    # 3. 如果状态不存在，返回 HTTP 404
+    if status is None:
+        raise HTTPException(404, detail=f"{task_id} not found")
+    # 4. 返回 task_id 和 status
+    return {"task_id": task_id, "status": status}
