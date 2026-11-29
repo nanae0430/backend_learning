@@ -40,4 +40,5 @@ class RAGService:
         bm25_index = load_bm25_index(new_index_dir)
         # TODO 3：把三个新资源组成元组
         # 一次性赋值给 self.index_snapshot
+        assert embeddings.shape[0] == len(chunks) == bm25_index["num_docs"]
         self.index_snapshot = embeddings, chunks, bm25_index
