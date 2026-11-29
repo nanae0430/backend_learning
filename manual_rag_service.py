@@ -1,4 +1,23 @@
 from rag_service import RAGService
+from pathlib import Path
+from dotenv import dotenv_values
+from openai import OpenAI
+
+# 读取项目根目录下的 .env
+config = dotenv_values(Path(__file__).resolve().parent / ".env")
+
+api_key = config.get("DEEPSEEK_API_KEY")
+base_url = config.get("DEEPSEEK_BASE_URL")
+model = config.get("DEEPSEEK_MODEL")
+
+if not api_key:
+    raise ValueError("Missing DEEPSEEK_API_KEY in .env")
+
+# 创建客户端
+client = OpenAI(
+    api_key=api_key,
+    base_url=base_url or "https://api.deepseek.com",
+)
 
 if __name__ == "__main__":
 
@@ -28,7 +47,7 @@ if __name__ == "__main__":
 
     assert service.index_snapshot is old_snapshot
 
-    service.reload_index("indexes/27c3656b5c184b14b8faa77d37289a5c")
+    service.reload_index("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
     assert service.index_snapshot is not old_snapshot
     print("Embedding shape:", service.index_snapshot[0].shape)
     print("Chunk count:", len(service.index_snapshot[1]))
@@ -47,3 +66,12 @@ if __name__ == "__main__":
     )
 
     print(prompt)
+
+    answer, results = service.answer(
+        query="Who is Miku?",
+        client=client,
+        model=model,
+        top_k=3,
+    )
+
+    print(answer)
