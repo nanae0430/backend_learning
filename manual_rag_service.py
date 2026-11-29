@@ -4,9 +4,9 @@ if __name__ == "__main__":
 
     service = RAGService(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
 
-    print("Embedding shape:", service.embeddings.shape)
-    print("Chunk count:", len(service.chunks))
-    print("BM25 documents:", service.bm25_index["num_docs"])
+    print("Embedding shape:", service.index_snapshot[0].shape)
+    print("Chunk count:", len(service.index_snapshot[1]))
+    print("BM25 documents:", service.index_snapshot[2]["num_docs"])
 
     results = service.search(
         query="Who is Miku?",
@@ -17,3 +17,9 @@ if __name__ == "__main__":
         print(chunk.text, score)
 
     assert len(results) <= 2
+
+    old_snapshot = service.index_snapshot
+    try:
+        service.reload_index("not_existing_dir")
+    except FileNotFoundError:
+        assert service.index_snapshot is old_snapshot
