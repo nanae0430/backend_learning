@@ -113,7 +113,7 @@ def ask(request: AskRequest, http_request: Request):
     citation_ids = set(citation_ids)
     sources = []
     for citation_id in sorted(citation_ids):
-        if not 0 < citation_id < len(citation_ids) + 1:
+        if not 1 <= citation_id <= len(results):
             continue
         chunk, score = results[citation_id - 1]
         source = {
