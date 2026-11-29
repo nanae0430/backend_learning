@@ -26,6 +26,7 @@ import asyncio, time, uuid, shutil
 from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
+from index_tasks import rebuild_index_task
 
 index_dir = Path(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
 
@@ -157,7 +158,9 @@ def get_task_status(doc_id: int):
 
 
 @app.post("/documents/upload", status_code=201)
-def upload_document(file: UploadFile = File(...)):
+def upload_document(
+    background_tasks: BackgroundTasks, request: Request, file: UploadFile = File(...)
+):
     source = Path(file.filename)
     if source.suffix.lower() != ".txt":
         raise HTTPException(400, detail="Only TXT files are allowed")
@@ -173,5 +176,17 @@ def upload_document(file: UploadFile = File(...)):
     destination = folder / saved_name
     with open(destination, "wb") as dst:
         shutil.copyfileobj(file.file, dst)
+
+    task_id = uuid.uuid4().hex
+    target_dir = Path("index_updating")
+    key = f"index_task:{task_id}:status"
+    r.set(key, "PENDING", ex=3600)
+    background_tasks.add_task(
+        rebuild_index_task,
+        task_id=task_id,
+        source_dir=folder,
+        target_dir=target_dir,
+        model=request.app.state.rag_service.embedding_model,
+    )
 
     return {"filename": file.filename, "saved_as": saved_name}
