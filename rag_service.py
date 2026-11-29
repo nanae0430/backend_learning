@@ -2,6 +2,7 @@ from sentence_transformers import SentenceTransformer, CrossEncoder
 
 from RAG.pipeline.storage import load_index, load_bm25_index
 from RAG.pipeline.query_pipeline import retrieve
+from RAG.pipeline.prompt_builder import build_prompt
 
 
 class RAGService:
@@ -40,5 +41,17 @@ class RAGService:
         bm25_index = load_bm25_index(new_index_dir)
         # TODO 3：把三个新资源组成元组
         # 一次性赋值给 self.index_snapshot
-        assert embeddings.shape[0] == len(chunks) == bm25_index["num_docs"]
+        if embeddings.shape[0] != len(chunks) or len(chunks) != bm25_index["num_docs"]:
+            raise ValueError("Index components mismatch")
+
         self.index_snapshot = embeddings, chunks, bm25_index
+
+    def prepare_answer(self, query: str, top_k: int = 5):
+        # 1. 调用 self.search()
+        # 得到 list[tuple[Chunk, float]]
+        results = self.search(query, top_k)
+        # 2. 调用 build_prompt()
+        # 将 question 和检索结果组合成 Prompt
+        prompt = build_prompt(query, results)
+        # 3. 返回 prompt 和 results
+        return prompt, results
