@@ -27,6 +27,8 @@ from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
 from index_tasks import rebuild_index_task
+from openai import OpenAI
+from dotenv import dotenv_values
 
 index_dir = Path(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
 
@@ -34,9 +36,30 @@ index_dir = Path(r"C:\Users\527\Desktop\ZY\llm\RAG\index_smoke")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.rag_service = RAGService(index_dir=index_dir)
+    # TODO 1: 使用 dotenv_values() 读取现有 .env
+    # 注意：main.py 所在目录就是当前后端项目目录
+    config = dotenv_values(Path(__file__).resolve().parent / ".env")
+    # TODO 2: 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
+    api_key = config.get("DEEPSEEK_API_KEY")
+    base_url = config.get("DEEPSEEK_BASE_URL")
+    model = config.get("DEEPSEEK_MODEL")
+    # TODO 3: 初始化 OpenAI Client
+    # 如果 API Key 不存在，抛出 ValueError
+    client = OpenAI(
+        api_key=api_key,
+        base_url=base_url or "https://api.deepseek.com",
+    )
+    # TODO 4: 保存到 app.state
+    # app.state.llm_client = ...
+    # app.state.llm_model = ...
+    app.state.llm_client = client
+    app.state.llm_model = model
 
     yield
 
+    app.state.llm_client.close()
+    app.state.llm_client = None
+    app.state.llm_model = None
     app.state.rag_service = None
 
 
