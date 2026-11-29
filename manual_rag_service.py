@@ -30,3 +30,6 @@ if __name__ == "__main__":
 
     service.reload_index("indexes/27c3656b5c184b14b8faa77d37289a5c")
     assert service.index_snapshot is not old_snapshot
+    print("Embedding shape:", service.index_snapshot[0].shape)
+    print("Chunk count:", len(service.index_snapshot[1]))
+    print("BM25 documents:", service.index_snapshot[2]["num_docs"])
