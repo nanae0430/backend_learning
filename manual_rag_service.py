@@ -22,4 +22,11 @@ if __name__ == "__main__":
     try:
         service.reload_index("not_existing_dir")
     except FileNotFoundError:
-        assert service.index_snapshot is old_snapshot
+        pass
+    else:
+        raise AssertionError("Expected FileNotFoundError")
+
+    assert service.index_snapshot is old_snapshot
+
+    service.reload_index("indexes/27c3656b5c184b14b8faa77d37289a5c")
+    assert service.index_snapshot is not old_snapshot
