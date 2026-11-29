@@ -207,6 +207,6 @@ def get_index_task_status(task_id: str):
 
     # 3. 如果状态不存在，返回 HTTP 404
     if status is None:
-        raise HTTPException(404, detail=f"{task_id} not found")
+        raise HTTPException(404, detail="Task not found")
     # 4. 返回 task_id 和 status
     return {"task_id": task_id, "status": status}
