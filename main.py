@@ -157,7 +157,7 @@ def get_task_status(doc_id: int):
     return {"doc_id": doc_id, "status": status}
 
 
-@app.post("/documents/upload", status_code=201)
+@app.post("/documents/upload", status_code=202)
 def upload_document(
     background_tasks: BackgroundTasks, request: Request, file: UploadFile = File(...)
 ):
@@ -178,7 +178,7 @@ def upload_document(
         shutil.copyfileobj(file.file, dst)
 
     task_id = uuid.uuid4().hex
-    target_dir = Path("index_updating")
+    target_dir = Path("index_updating") / task_id
     key = f"index_task:{task_id}:status"
     r.set(key, "PENDING", ex=3600)
     background_tasks.add_task(
@@ -189,4 +189,9 @@ def upload_document(
         model=request.app.state.rag_service.embedding_model,
     )
 
-    return {"filename": file.filename, "saved_as": saved_name}
+    return {
+        "filename": file.filename,
+        "saved_as": saved_name,
+        "task_id": task_id,
+        "status": "PENDING",
+    }
