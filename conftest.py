@@ -5,6 +5,15 @@ from database import Base, get_db, override_get_db, TestSessionLocal, test_engin
 import models
 from models import User
 from sqlalchemy.orm import Session
+import main
+
+
+class FakeRAGService:
+    def __init__(self, index_dir):
+        self.index_dir = index_dir
+
+    def search(self, query, top_k=5):
+        return []
 
 
 @pytest.fixture(scope="session")
@@ -19,7 +28,7 @@ def setup_test_db():
 
 
 @pytest.fixture
-def client(db_connection):
+def client(db_connection, monkeypatch):
     def override_get_db():
         with Session(
             bind=db_connection, join_transaction_mode="create_savepoint"
@@ -27,6 +36,8 @@ def client(db_connection):
             yield db
 
     app.dependency_overrides[get_db] = override_get_db
+    monkeypatch.setattr(main, "RAGService", FakeRAGService)
+
     try:
         with TestClient(app) as test_client:
             yield test_client
