@@ -28,7 +28,14 @@ from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
 from index_tasks import rebuild_index_task
-from openai import OpenAI
+from openai import (
+    OpenAI,
+    APITimeoutError,
+    APIConnectionError,
+    RateLimitError,
+    AuthenticationError,
+    APIStatusError,
+)
 from dotenv import dotenv_values
 from RAG.pipeline.citation import validate_citations
 
@@ -103,12 +110,44 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest, http_request: Request):
 
-    answer, results = http_request.app.state.rag_service.answer(
-        query=request.question,
-        client=http_request.app.state.llm_client,
-        model=http_request.app.state.llm_model,
-        top_k=request.top_k,
-    )
+    try:
+        answer, results = http_request.app.state.rag_service.answer(
+            query=request.question,
+            client=http_request.app.state.llm_client,
+            model=http_request.app.state.llm_model,
+            top_k=request.top_k,
+        )
+
+    except APITimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="LLM request timed out",
+        ) from exc
+
+    except APIConnectionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to LLM provider",
+        ) from exc
+
+    except RateLimitError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="LLM provider rate limit exceeded",
+        ) from exc
+
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="LLM authentication failed",
+        ) from exc
+
+    except APIStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="LLM provider returned an error",
+        ) from exc
+
     citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
     citation_ids = set(citation_ids)
     validation = validate_citations(answer, results)
