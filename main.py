@@ -30,6 +30,7 @@ from dataclasses import asdict
 from index_tasks import rebuild_index_task
 from openai import OpenAI
 from dotenv import dotenv_values
+from RAG.pipeline.citation import validate_citations
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -108,9 +109,11 @@ def ask(request: AskRequest, http_request: Request):
         model=http_request.app.state.llm_model,
         top_k=request.top_k,
     )
-
     citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
     citation_ids = set(citation_ids)
+    validation = validate_citations(answer, results)
+    if citation_ids is not None and not validation:
+        raise HTTPException(status_code=502, detail="invalid citation")
     sources = []
     for citation_id in sorted(citation_ids):
         if not 1 <= citation_id <= len(results):
