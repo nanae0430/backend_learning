@@ -48,20 +48,20 @@ class RAGService:
 
         self.index_snapshot = embeddings, chunks, bm25_index
 
-    def prepare_answer(self, query: str, top_k: int = 5):
+    def prepare_answer(self, query: str, top_k: int = 5, use_reranker=True):
         # 1. 调用 self.search()
         # 得到 list[tuple[Chunk, float]]
-        results = self.search(query, top_k)
+        results = self.search(query, top_k, use_reranker=use_reranker)
         # 2. 调用 build_prompt()
         # 将 question 和检索结果组合成 Prompt
         prompt = build_prompt(query, results)
         # 3. 返回 prompt 和 results
         return prompt, results
 
-    def answer(self, query, client, model, top_k=5):
+    def answer(self, query, client, model, top_k=5, use_reranker=True):
         # 1. 调用 self.prepare_answer()
         # 获得 prompt 和 results
-        prompt, results = self.prepare_answer(query, top_k)
+        prompt, results = self.prepare_answer(query, top_k, use_reranker=use_reranker)
         # 2. 调用 generate_answer()
         # 获得 LLM 返回的答案
         answer = generate_answer(prompt, client, model)
