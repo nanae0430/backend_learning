@@ -21,7 +21,7 @@ class RAGService:
 
         self.index_snapshot = (embeddings, chunks, bm25_index)
 
-    def search(self, query, top_k=5, retrieval_k=10):
+    def search(self, query, top_k=5, retrieval_k=10, use_reranker=True):
         embeddings, chunks, bm25_index = self.index_snapshot
         return retrieve(
             query=query,
@@ -32,6 +32,7 @@ class RAGService:
             reranker_model=self.reranker_model,
             retrieval_k=retrieval_k,
             final_k=top_k,
+            use_reranker=use_reranker,
         )
 
     def reload_index(self, new_index_dir):
