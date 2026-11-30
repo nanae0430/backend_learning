@@ -58,12 +58,12 @@ class RAGService:
         # 3. 返回 prompt 和 results
         return prompt, results
 
-    def answer(self, query, client, model, top_k=5, use_reranker=True):
+    def answer(self, query, client, model, top_k=5, temperature=0.7, use_reranker=True):
         # 1. 调用 self.prepare_answer()
         # 获得 prompt 和 results
         prompt, results = self.prepare_answer(query, top_k, use_reranker=use_reranker)
         # 2. 调用 generate_answer()
         # 获得 LLM 返回的答案
-        answer = generate_answer(prompt, client, model)
+        answer = generate_answer(prompt, client, model, temperature=temperature)
         # 3. 返回 answer 和 results
         return answer, results

@@ -116,6 +116,7 @@ def ask(request: AskRequest, http_request: Request):
             client=http_request.app.state.llm_client,
             model=http_request.app.state.llm_model,
             top_k=request.top_k,
+            temperature=request.temperature,
             use_reranker=request.rerank,
         )
 
