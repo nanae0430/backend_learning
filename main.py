@@ -112,7 +112,7 @@ def ask(request: AskRequest, http_request: Request):
     citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
     citation_ids = set(citation_ids)
     validation = validate_citations(answer, results)
-    if citation_ids is not None and not validation:
+    if citation_ids and not validation:
         raise HTTPException(status_code=502, detail="invalid citation")
     sources = []
     for citation_id in sorted(citation_ids):
