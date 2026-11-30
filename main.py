@@ -170,7 +170,7 @@ def ask(request: AskRequest, http_request: Request):
     return {
         "answer": answer,
         "top_k": request.top_k,
-        "rerank": True,
+        "rerank": request.rerank,
         "sources": sources,
     }
 
