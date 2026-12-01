@@ -23,7 +23,7 @@ from schemas import (
     SourceResponse,
 )
 from redis_demo import r, cached_search
-import asyncio, time, uuid, shutil, re
+import asyncio, time, uuid, shutil, re, logging
 from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
@@ -40,6 +40,8 @@ from dotenv import dotenv_values
 from RAG.pipeline.citation import validate_citations
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -123,6 +125,7 @@ def ask(request: AskRequest, http_request: Request):
         )
 
     except APITimeoutError as exc:
+        logger.exception("LLM request timed out")
         raise HTTPException(
             status_code=504,
             detail="LLM request timed out",
