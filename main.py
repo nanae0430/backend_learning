@@ -113,8 +113,9 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
 
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest, http_request: Request):
+
     start = time.perf_counter()
-    answer = ""
+
     try:
         answer, results = http_request.app.state.rag_service.answer(
             query=request.question,
@@ -124,6 +125,32 @@ def ask(request: AskRequest, http_request: Request):
             temperature=request.temperature,
             use_reranker=request.rerank,
         )
+
+        citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
+        citation_ids = set(citation_ids)
+        validation = validate_citations(answer, results)
+        if citation_ids and not validation:
+            raise HTTPException(status_code=502, detail="invalid citation")
+        sources = []
+        for citation_id in sorted(citation_ids):
+            if not 1 <= citation_id <= len(results):
+                continue
+            chunk, score = results[citation_id - 1]
+            source = {
+                "citation_id": citation_id,
+                "chunk_id": chunk.chunk_id,
+                "doc_id": chunk.doc_id,
+                "text": chunk.text,
+                "score": score,
+            }
+            sources.append(source)
+
+        return {
+            "answer": answer,
+            "top_k": request.top_k,
+            "rerank": request.rerank,
+            "sources": sources,
+        }
 
     except APITimeoutError as exc:
         logger.exception("LLM request timed out")
@@ -155,35 +182,10 @@ def ask(request: AskRequest, http_request: Request):
             status_code=502,
             detail="LLM provider returned an error",
         ) from exc
+
     finally:
-
-        citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
-        citation_ids = set(citation_ids)
-        validation = validate_citations(answer, results)
-        if citation_ids and not validation:
-            raise HTTPException(status_code=502, detail="invalid citation")
-        sources = []
-        for citation_id in sorted(citation_ids):
-            if not 1 <= citation_id <= len(results):
-                continue
-            chunk, score = results[citation_id - 1]
-            source = {
-                "citation_id": citation_id,
-                "chunk_id": chunk.chunk_id,
-                "doc_id": chunk.doc_id,
-                "text": chunk.text,
-                "score": score,
-            }
-            sources.append(source)
-
         elapse = time.perf_counter() - start
         logger.info("Request finished in %.3f seconds", elapse)
-    return {
-        "answer": answer,
-        "top_k": request.top_k,
-        "rerank": request.rerank,
-        "sources": sources,
-    }
 
 
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
