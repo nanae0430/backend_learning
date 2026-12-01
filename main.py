@@ -42,6 +42,7 @@ from RAG.pipeline.citation import validate_citations
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 @asynccontextmanager
