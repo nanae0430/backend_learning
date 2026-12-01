@@ -59,6 +59,8 @@ async def lifespan(app: FastAPI):
     client = OpenAI(
         api_key=api_key,
         base_url=base_url or "https://api.deepseek.com",
+        timeout=30.0,
+        max_retries=2,
     )
     # TODO 4: 保存到 app.state
     # app.state.llm_client = ...
