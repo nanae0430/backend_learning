@@ -44,6 +44,14 @@ index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
+handler = logging.StreamHandler()
+handler.setFormatter(
+    logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+)
+
+logger.addHandler(handler)
+logger.propagate = False
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
