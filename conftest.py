@@ -15,6 +15,10 @@ class FakeRAGService:
     def search(self, query, top_k=5):
         return []
 
+    def answer(query, client, model, top_k=5):
+
+        return "No relevant information found.", []
+
 
 @pytest.fixture(scope="session")
 def setup_test_db():
