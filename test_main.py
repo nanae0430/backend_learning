@@ -1,5 +1,5 @@
 import httpx
-from openai import APITimeoutError
+from openai import APITimeoutError, APIConnectionError
 
 
 def test_health(client):
@@ -97,7 +97,7 @@ def test_ask_timeout(client, monkeypatch):
     response = client.post(
         "/ask",
         json={
-            "question": "test_ask_invalid_citation",
+            "question": "test_ask_timeout",
             "top_k": 3,
             "rerank": False,
             "temperature": 0.7,
@@ -106,3 +106,29 @@ def test_ask_timeout(client, monkeypatch):
 
     assert response.status_code == 504
     assert response.json()["detail"] == "LLM request timed out"
+
+
+def test_ask_connection_error(client, monkeypatch):
+    def fake_answer(query, client, model, temperature=0.7, use_reranker=True, top_k=5):
+        raise APIConnectionError(
+            request=httpx.Request("POST", "https://api.deepseek.com/chat/completions")
+        )
+
+    monkeypatch.setattr(
+        client.app.state.rag_service,
+        "answer",
+        fake_answer,
+    )
+
+    response = client.post(
+        "/ask",
+        json={
+            "question": "test_ask_connection_error",
+            "top_k": 3,
+            "rerank": False,
+            "temperature": 0.7,
+        },
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Unable to connect to LLM provider"
