@@ -44,6 +44,9 @@ class FakeRAGService:
         elif query == "test_ask_no_citation":
             return "No relevant information found.", []
 
+        else:
+            raise ValueError("invalid test query.")
+
 
 @pytest.fixture(scope="session")
 def setup_test_db():
