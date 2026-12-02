@@ -25,7 +25,7 @@ def test_ask_no_citation(client):
     response = client.post(
         "/ask",
         json={
-            "question": "Who is Miku?",
+            "question": "test_ask_no_citation",
             "top_k": 3,
             "rerank": False,
             "temperature": 0.7,
@@ -37,3 +37,25 @@ def test_ask_no_citation(client):
     assert response.json()["top_k"] == 3
     assert response.json()["rerank"] == False
     assert response.json()["sources"] == []
+
+
+def test_ask_valid_citation(client):
+
+    response = client.post(
+        "/ask",
+        json={
+            "question": "test_ask_valid_citation",
+            "top_k": 3,
+            "rerank": False,
+            "temperature": 0.7,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Transformer uses self-attention [1]."
+    assert response.json()["top_k"] == 3
+    assert response.json()["rerank"] == False
+    assert response.json()["sources"][0]["citation_id"] == 1
+    assert len(response.json()["sources"]) == 1
+    assert response.json()["sources"][0]["chunk_id"] == "chunk_001"
+    assert response.json()["sources"][0]["score"] == 0.95

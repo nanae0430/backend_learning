@@ -6,6 +6,7 @@ import models
 from models import User
 from sqlalchemy.orm import Session
 import main
+from RAG.pipeline.schema import Chunk
 
 
 class FakeRAGService:
@@ -16,8 +17,19 @@ class FakeRAGService:
         return []
 
     def answer(self, query, client, model, temperature=0.7, use_reranker=True, top_k=5):
+        if query == "test_ask_valid_citation":
+            chunk = Chunk(
+                chunk_id="chunk_001",
+                doc_id="doc_001",
+                start_char=0,
+                end_char=32,
+                text="Transformer uses self-attention.",
+            )
 
-        return "No relevant information found.", []
+            results = [(chunk, 0.95)]
+            return "Transformer uses self-attention [1].", results
+        elif query == "test_ask_no_citation":
+            return "No relevant information found.", []
 
 
 @pytest.fixture(scope="session")
