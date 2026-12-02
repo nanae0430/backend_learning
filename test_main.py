@@ -1,4 +1,4 @@
-import httpx
+import httpx, pytest
 from openai import APITimeoutError, APIConnectionError
 
 
@@ -132,3 +132,28 @@ def test_ask_connection_error(client, monkeypatch):
 
     assert response.status_code == 502
     assert response.json()["detail"] == "Unable to connect to LLM provider"
+
+
+@pytest.mark.parametrize(
+    "question,top_k,temperature",
+    [
+        ["", 3, 0.7],
+        ["1" * 501, 3, 0.7],
+        ["test_ask_connection_error", 0, 0.7],
+        ["test_ask_connection_error", 11, 0.7],
+        ["test_ask_connection_error", 3, 2.7],
+    ],
+)
+def test_ask_invalid_params(client, question, top_k, temperature):
+
+    response = client.post(
+        "/ask",
+        json={
+            "question": question,
+            "top_k": top_k,
+            "rerank": False,
+            "temperature": temperature,
+        },
+    )
+
+    assert response.status_code == 422
