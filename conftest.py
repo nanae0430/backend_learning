@@ -28,6 +28,19 @@ class FakeRAGService:
 
             results = [(chunk, 0.95)]
             return "Transformer uses self-attention [1].", results
+
+        elif query == "test_ask_invalid_citation":
+            chunk = Chunk(
+                chunk_id="chunk_001",
+                doc_id="doc_001",
+                start_char=0,
+                end_char=32,
+                text="Transformer uses self-attention.",
+            )
+
+            results = [(chunk, 0.95)]
+            return "Transformer uses self-attention [2].", results
+
         elif query == "test_ask_no_citation":
             return "No relevant information found.", []
 

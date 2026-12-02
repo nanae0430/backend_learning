@@ -59,3 +59,19 @@ def test_ask_valid_citation(client):
     assert len(response.json()["sources"]) == 1
     assert response.json()["sources"][0]["chunk_id"] == "chunk_001"
     assert response.json()["sources"][0]["score"] == 0.95
+
+
+def test_ask_invalid_citation(client):
+
+    response = client.post(
+        "/ask",
+        json={
+            "question": "test_ask_invalid_citation",
+            "top_k": 3,
+            "rerank": False,
+            "temperature": 0.7,
+        },
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "invalid citation"
