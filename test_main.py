@@ -24,7 +24,7 @@ def test_ask_no_citation(client):
 
     response = client.post(
         "/ask",
-        params={
+        json={
             "question": "Who is Miku?",
             "top_k": 3,
             "rerank": False,
@@ -36,4 +36,4 @@ def test_ask_no_citation(client):
     assert response.json()["answer"] == "No relevant information found."
     assert response.json()["top_k"] == 3
     assert response.json()["rerank"] == False
-    assert response.json()["source"] == []
+    assert response.json()["sources"] == []
