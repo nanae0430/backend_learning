@@ -18,3 +18,22 @@ def test_get_document(client):
     response = client.get("/documents/abc")
 
     assert response.status_code == 422
+
+
+def test_ask_no_citation(client):
+
+    response = client.post(
+        "/ask",
+        params={
+            "question": "Who is Miku?",
+            "top_k": 3,
+            "rerank": False,
+            "temperature": 0.7,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "No relevant information found."
+    assert response.json()["top_k"] == 3
+    assert response.json()["rerank"] == False
+    assert response.json()["source"] == []

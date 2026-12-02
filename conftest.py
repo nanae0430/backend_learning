@@ -15,7 +15,7 @@ class FakeRAGService:
     def search(self, query, top_k=5):
         return []
 
-    def answer(query, client, model, top_k=5):
+    def answer(self, query, client, model, temperature=0.7, use_reranker=True, top_k=5):
 
         return "No relevant information found.", []
 
@@ -41,7 +41,14 @@ def client(db_connection, monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     monkeypatch.setattr(main, "RAGService", FakeRAGService)
-
+    monkeypatch.setattr(
+        main,
+        "dotenv_values",
+        lambda path: {
+            "DEEPSEEK_API_KEY": "test-key",
+            "DEEPSEEK_MODEL": "test-model",
+        },
+    )
     try:
         with TestClient(app) as test_client:
             yield test_client
