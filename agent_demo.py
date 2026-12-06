@@ -3,14 +3,20 @@ from openai import OpenAI
 from dotenv import dotenv_values
 import json
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
+from rag_service import RAGService
+from dataclasses import asdict
 
 
 def calculator(a: float, b: float) -> float:
     return a + b
 
 
-def search_documents(query: str, top_k: int = 5):
-    return "test result"
+def search_documents(query: str, top_k: int = 5) -> str:
+    results = rag_service.search(query, top_k)
+    results = [
+        {"chunk": asdict(chunk), "score": float(score)} for chunk, score in results
+    ]
+    return json.dumps(results)
 
 
 def execute_tool(tool_call) -> str:
@@ -112,6 +118,7 @@ client = OpenAI(
     timeout=30.0,
     max_retries=2,
 )
+rag_service = RAGService(index_dir="indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 messages = [
     {
         "role": "user",
@@ -131,7 +138,6 @@ for step in range(max_steps):
     message = response.choices[0].message
     # TODO 1：保存 Assistant 消息
     messages.append(message)
-    print(message.content)
     # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
     if not message.tool_calls:
         print(message.content)
