@@ -50,30 +50,29 @@ messages = [
         "content": "Calculate 17.5 + 22.8 using the calculator tool.",
     }
 ]
-response = client.chat.completions.create(
-    model=model,
-    messages=messages,
-    tools=tools,
-    tool_choice="auto",
-)
+max_steps = 5
 
-message = response.choices[0].message
-tool_call = message.tool_calls[0]
+for step in range(max_steps):
+    response = client.chat.completions.create(
+        model=model,
+        messages=messages,
+        tools=tools,
+        tool_choice="auto",
+    )
 
-name = tool_call.function.name
-arguments = json.loads(tool_call.function.arguments)
-result = tool_registry[name](**arguments)
-
-print("Tool result:", result)
-
-messages.append(message)
-messages.append({"role": "tool", "tool_call_id": tool_call.id, "content": str(result)})
-
-final_response = client.chat.completions.create(
-    model=model,
-    messages=messages,
-    tools=tools,
-    tool_choice="none",
-)
-
-print(final_response.choices[0].message.content)
+    message = response.choices[0].message
+    # TODO 1：保存 Assistant 消息
+    messages.append(message)
+    # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
+    if message.tool_calls is None:
+        print(message.content)
+        break
+    # TODO 3：如果有 tool_calls，执行工具
+    tool_call = message.tool_calls[0]
+    func_name = tool_call.function.name
+    arguments = json.loads(tool_call.function.arguments)
+    result = tool_registry[func_name](**arguments)
+    # TODO 4：将工具结果加入 messages
+    messages.append(
+        {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
+    )
