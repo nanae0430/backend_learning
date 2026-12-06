@@ -77,5 +77,5 @@ for step in range(max_steps):
         messages.append(
             {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
         )
-    else:
-        print("Agent reached maximum steps without a final answer.")
+else:
+    print("Agent reached maximum steps without a final answer.")
