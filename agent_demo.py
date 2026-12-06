@@ -68,11 +68,12 @@ for step in range(max_steps):
         print(message.content)
         break
     # TODO 3：如果有 tool_calls，执行工具
-    tool_call = message.tool_calls[0]
-    func_name = tool_call.function.name
-    arguments = json.loads(tool_call.function.arguments)
-    result = tool_registry[func_name](**arguments)
-    # TODO 4：将工具结果加入 messages
-    messages.append(
-        {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
-    )
+    for tool_call in message.tool_calls:
+
+        func_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        result = tool_registry[func_name](**arguments)
+        # TODO 4：将工具结果加入 messages
+        messages.append(
+            {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
+        )
