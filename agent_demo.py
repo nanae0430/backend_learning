@@ -13,6 +13,13 @@ def calculator(a: float, b: float) -> float:
 
 def search_documents(query: str, top_k: int = 5) -> str:
     results = rag_service.search(query, top_k)
+    print(f"Search query: {query}, top_k: {top_k}")
+
+    for chunk, score in results[:3]:
+        print(f"chunk_id: {chunk.chunk_id}")
+        print(f"score: {score:.4f}")
+        print(f"text: {chunk.text[:150]}")
+        print("---")
     results = [
         {"chunk": asdict(chunk), "score": float(score)} for chunk, score in results
     ]
