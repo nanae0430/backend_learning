@@ -21,7 +21,7 @@ def execute_tool(tool_call) -> str:
     if func_name in tool_registry:
         try:
             arguments = json.loads(tool_call.function.arguments)
-            valid_args = tool_schema[func_name].model_validate(arguments)
+            valid_args = tool_schemas[func_name].model_validate(arguments)
             result = tool_registry[func_name](**valid_args.model_dump())
 
         except json.JSONDecodeError:
@@ -63,7 +63,7 @@ tools = [
 tool_registry = {
     "calculator": calculator,
 }
-tool_schema = {
+tool_schemas = {
     "calculator": CalculatorArgs,
 }
 config = dotenv_values(Path(__file__).resolve().parent / ".env")
