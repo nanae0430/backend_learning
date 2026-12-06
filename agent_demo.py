@@ -75,9 +75,9 @@ for step in range(max_steps):
         if func_name in tool_registry:
             try:
                 arguments = json.loads(tool_call.function.arguments)
+                result = tool_registry[func_name](**arguments)
             except json.JSONDecodeError:
                 result = "Invalid JSON arguments"
-            result = tool_registry[func_name](**arguments)
         else:
             result = f"Unknown tool: {func_name}"
         # TODO 4：将工具结果加入 messages
