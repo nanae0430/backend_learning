@@ -9,6 +9,10 @@ def calculator(a: float, b: float) -> float:
     return a + b
 
 
+def search_documents(query: str, top_k: int = 5):
+    return "test result"
+
+
 def execute_tool(tool_call) -> str:
     # TODO 1: 获取工具名称
     # TODO 2: 判断工具是否存在
@@ -42,6 +46,13 @@ class CalculatorArgs(BaseModel):
     b: float = Field(strict=True)
 
 
+class SearchDocumentsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str
+    top_k: int = Field(default=5, ge=1, le=10)
+
+
 tools = [
     {
         "type": "function",
@@ -57,14 +68,34 @@ tools = [
                 "required": ["a", "b"],
             },
         },
-    }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_documents",
+            "description": "search documents for RAG",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "question"},
+                    "top_k": {
+                        "type": "integer",
+                        "description": "number of k most relevant documents",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
 ]
 
 tool_registry = {
     "calculator": calculator,
+    "search_documents": search_documents,
 }
 tool_schemas = {
     "calculator": CalculatorArgs,
+    "search_documents": SearchDocumentsArgs,
 }
 config = dotenv_values(Path(__file__).resolve().parent / ".env")
 # TODO 2: 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
