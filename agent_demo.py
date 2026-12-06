@@ -21,7 +21,7 @@ def execute_tool(tool_call) -> str:
     if func_name in tool_registry:
         try:
             arguments = json.loads(tool_call.function.arguments)
-            valid_args = CalculatorArgs.model_validate(arguments)
+            valid_args = tool_schema[func_name].model_validate(arguments)
             result = tool_registry[func_name](**valid_args.model_dump())
 
         except json.JSONDecodeError:
@@ -32,7 +32,7 @@ def execute_tool(tool_call) -> str:
     else:
         result = f"Unknown tool: {func_name}"
 
-    return result
+    return str(result)
 
 
 class CalculatorArgs(BaseModel):
@@ -62,6 +62,9 @@ tools = [
 
 tool_registry = {
     "calculator": calculator,
+}
+tool_schema = {
+    "calculator": CalculatorArgs,
 }
 config = dotenv_values(Path(__file__).resolve().parent / ".env")
 # TODO 2: 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
@@ -107,7 +110,7 @@ for step in range(max_steps):
 
         # TODO 4：将工具结果加入 messages
         messages.append(
-            {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
+            {"role": "tool", "tool_call_id": tool_call.id, "content": result}
         )
 else:
     print("Agent reached maximum steps without a final answer.")
