@@ -49,8 +49,8 @@ class CalculatorArgs(BaseModel):
 class SearchDocumentsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    query: str
-    top_k: int = Field(default=5, ge=1, le=10)
+    query: str = Field(strict=True)
+    top_k: int = Field(default=5, ge=1, le=10, strict=True)
 
 
 tools = [
@@ -115,7 +115,7 @@ client = OpenAI(
 messages = [
     {
         "role": "user",
-        "content": "Calculate 17.5 + 22.8 using the calculator tool.",
+        "content": "Search for documents about Transformer architecture.",
     }
 ]
 max_steps = 5
@@ -131,6 +131,7 @@ for step in range(max_steps):
     message = response.choices[0].message
     # TODO 1：保存 Assistant 消息
     messages.append(message)
+    print(message.content)
     # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
     if not message.tool_calls:
         print(message.content)
