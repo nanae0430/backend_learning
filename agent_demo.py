@@ -2,10 +2,18 @@ from pathlib import Path
 from openai import OpenAI
 from dotenv import dotenv_values
 import json
+from pydantic import BaseModel, Field, ConfigDict, ValidationError
 
 
 def calculator(a: float, b: float) -> float:
     return a + b
+
+
+class CalculatorArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    a: float = Field(strict=True)
+    b: float = Field(strict=True)
 
 
 tools = [
@@ -75,9 +83,14 @@ for step in range(max_steps):
         if func_name in tool_registry:
             try:
                 arguments = json.loads(tool_call.function.arguments)
-                result = tool_registry[func_name](**arguments)
+                valid_args = CalculatorArgs.model_validate(arguments)
+                result = tool_registry[func_name](**valid_args.model_dump())
+
             except json.JSONDecodeError:
                 result = "Invalid JSON arguments"
+            except ValidationError:
+                result = "Invalid tool arguments"
+
         else:
             result = f"Unknown tool: {func_name}"
         # TODO 4：将工具结果加入 messages
