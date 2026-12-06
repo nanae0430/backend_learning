@@ -64,7 +64,7 @@ for step in range(max_steps):
     # TODO 1：保存 Assistant 消息
     messages.append(message)
     # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
-    if message.tool_calls is None:
+    if not message.tool_calls:
         print(message.content)
         break
     # TODO 3：如果有 tool_calls，执行工具
@@ -77,3 +77,5 @@ for step in range(max_steps):
         messages.append(
             {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
         )
+    else:
+        print("Agent reached maximum steps without a final answer.")
