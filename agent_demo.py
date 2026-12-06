@@ -9,6 +9,32 @@ def calculator(a: float, b: float) -> float:
     return a + b
 
 
+def execute_tool(tool_call) -> str:
+    # TODO 1: 获取工具名称
+    # TODO 2: 判断工具是否存在
+    # TODO 3: 解析 JSON
+    # TODO 4: 使用 Pydantic 验证参数
+    # TODO 5: 执行工具
+    # TODO 6: 处理异常并返回字符串
+    func_name = tool_call.function.name
+
+    if func_name in tool_registry:
+        try:
+            arguments = json.loads(tool_call.function.arguments)
+            valid_args = CalculatorArgs.model_validate(arguments)
+            result = tool_registry[func_name](**valid_args.model_dump())
+
+        except json.JSONDecodeError:
+            result = "Invalid JSON arguments"
+        except ValidationError:
+            result = "Invalid tool arguments"
+
+    else:
+        result = f"Unknown tool: {func_name}"
+
+    return result
+
+
 class CalculatorArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -77,22 +103,8 @@ for step in range(max_steps):
         break
     # TODO 3：如果有 tool_calls，执行工具
     for tool_call in message.tool_calls:
+        result = execute_tool(tool_call)
 
-        func_name = tool_call.function.name
-
-        if func_name in tool_registry:
-            try:
-                arguments = json.loads(tool_call.function.arguments)
-                valid_args = CalculatorArgs.model_validate(arguments)
-                result = tool_registry[func_name](**valid_args.model_dump())
-
-            except json.JSONDecodeError:
-                result = "Invalid JSON arguments"
-            except ValidationError:
-                result = "Invalid tool arguments"
-
-        else:
-            result = f"Unknown tool: {func_name}"
         # TODO 4：将工具结果加入 messages
         messages.append(
             {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
