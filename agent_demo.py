@@ -72,7 +72,10 @@ for step in range(max_steps):
 
         func_name = tool_call.function.name
         arguments = json.loads(tool_call.function.arguments)
-        result = tool_registry[func_name](**arguments)
+        if func_name in tool_registry:
+            result = tool_registry[func_name](**arguments)
+        else:
+            result = f"Unknown tool: {func_name}"
         # TODO 4：将工具结果加入 messages
         messages.append(
             {"role": "tool", "tool_call_id": tool_call.id, "content": str(result)}
