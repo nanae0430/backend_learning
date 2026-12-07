@@ -4,29 +4,41 @@ from dotenv import dotenv_values
 import json
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 
 
-def calculator(a: float, b: float) -> float:
+@dataclass
+class AgentContext:
+    rag_service: RAGService
+
+
+class CalculatorArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    a: float = Field(strict=True)
+    b: float = Field(strict=True)
+
+
+class SearchDocumentsArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(strict=True)
+    top_k: int = Field(default=5, ge=1, le=10, strict=True)
+
+
+def calculator_handler(a: float, b: float, context: AgentContext) -> float:
     return a + b
 
 
-def search_documents(query: str, top_k: int = 5) -> str:
-    results = rag_service.search(query, top_k)
-    print(f"Search query: {query}, top_k: {top_k}")
-
-    for chunk, score in results[:3]:
-        print(f"chunk_id: {chunk.chunk_id}")
-        print(f"score: {score:.4f}")
-        print(f"text: {chunk.text[:150]}")
-        print("---")
+def search_documents_handler(query: str, context: AgentContext, top_k: int = 5) -> str:
+    results = context.rag_service.search(query, top_k)
     results = [
         {"chunk": asdict(chunk), "score": float(score)} for chunk, score in results
     ]
     return json.dumps(results)
 
 
-def execute_tool(tool_call) -> str:
+def execute_tool(tool_call, context: AgentContext) -> str:
     # TODO 1: 获取工具名称
     # TODO 2: 判断工具是否存在
     # TODO 3: 解析 JSON
@@ -39,7 +51,9 @@ def execute_tool(tool_call) -> str:
         try:
             arguments = json.loads(tool_call.function.arguments)
             valid_args = tool_schemas[func_name].model_validate(arguments)
-            result = tool_registry[func_name](**valid_args.model_dump())
+            result = tool_registry[func_name](
+                **valid_args.model_dump(), context=context
+            )
 
         except json.JSONDecodeError:
             result = "Invalid JSON arguments"
@@ -86,20 +100,6 @@ def run_agent(
         return "Agent reached maximum steps without a final answer."
 
 
-class CalculatorArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    a: float = Field(strict=True)
-    b: float = Field(strict=True)
-
-
-class SearchDocumentsArgs(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    query: str = Field(strict=True)
-    top_k: int = Field(default=5, ge=1, le=10, strict=True)
-
-
 tools = [
     {
         "type": "function",
@@ -137,8 +137,8 @@ tools = [
 ]
 
 tool_registry = {
-    "calculator": calculator,
-    "search_documents": search_documents,
+    "calculator": calculator_handler,
+    "search_documents": search_documents_handler,
 }
 tool_schemas = {
     "calculator": CalculatorArgs,
