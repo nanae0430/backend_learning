@@ -70,6 +70,7 @@ def run_agent(
     messages: list,
     client,
     model: str,
+    context: AgentContext,
     max_steps: int = 5,
 ) -> str:
 
@@ -90,7 +91,7 @@ def run_agent(
 
         # TODO 3：如果有 tool_calls，执行工具
         for tool_call in message.tool_calls:
-            result = execute_tool(tool_call)
+            result = execute_tool(tool_call, context)
 
             # TODO 4：将工具结果加入 messages
             messages.append(
@@ -151,7 +152,8 @@ tool_schemas = {
 # print("Embedding shape:", embeddings.shape)
 
 if __name__ == "__main__":
-
+    rag_service = RAGService(index_dir="indexes/20e988a3a5664a3ca8bd4d05e40e357c")
+    context = AgentContext(rag_service)
     messages = [
         {
             "role": "user",
@@ -179,6 +181,5 @@ if __name__ == "__main__":
         timeout=30.0,
         max_retries=2,
     )
-    rag_service = RAGService(index_dir="indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
     print(run_agent(messages=messages, client=client, model=model, max_steps=max_steps))
