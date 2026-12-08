@@ -182,4 +182,12 @@ if __name__ == "__main__":
         max_retries=2,
     )
 
-    print(run_agent(messages=messages, client=client, model=model, max_steps=max_steps))
+    print(
+        run_agent(
+            messages=messages,
+            client=client,
+            model=model,
+            max_steps=max_steps,
+            context=context,
+        )
+    )
