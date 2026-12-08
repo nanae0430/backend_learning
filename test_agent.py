@@ -31,3 +31,34 @@ def test_agent_without_tool_calls():
     # 6. 检查结果
     assert result == "Hi!"
     assert client.chat.completions.create.call_count == 1
+
+
+def test_agent_with_tool_calls():
+    tool_call = SimpleNamespace(
+        id="call_001",
+        function=SimpleNamespace(
+            name="calculator",
+            arguments='{"a": 17.5, "b": 22.8}',
+        ),
+    )
+    messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
+    message_1 = SimpleNamespace(tool_calls=[tool_call], content=None)
+    message_2 = SimpleNamespace(tool_calls=None, content="40.3")
+
+    response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
+    response_2 = SimpleNamespace(choices=[SimpleNamespace(message=message_2)])
+    client = Mock()
+    client.chat.completions.create.side_effect = [
+        response_1,
+        response_2,
+    ]
+    result = run_agent(
+        messages=messages,
+        client=client,
+        model="test_model",
+        context=AgentContext(rag_service=Mock()),
+    )
+
+    assert result == "40.3"
+    assert client.chat.completions.create.call_count == 2
+    assert message_1 in messages
