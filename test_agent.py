@@ -66,3 +66,40 @@ def test_agent_with_tool_calls():
     assert result == "40.3"
     assert client.chat.completions.create.call_count == 2
     assert message_1 in messages
+
+
+def test_agent_unknown_tool():
+    # TODO 1：构造 unknown_tool 的 Tool Call
+    tool_call = SimpleNamespace(
+        id="call_002",
+        function=SimpleNamespace(
+            name="unknown_tool",
+            arguments="{}",
+        ),
+    )
+    messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
+    # TODO 2：模拟第一轮 LLM 请求调用未知工具
+    message_1 = SimpleNamespace(tool_calls=[tool_call], content=None)
+    response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
+    # TODO 3：模拟第二轮 LLM 返回最终答案
+    message_2 = SimpleNamespace(tool_calls=None, content="Unknown tool: unknown_tool")
+    response_2 = SimpleNamespace(choices=[SimpleNamespace(message=message_2)])
+    # TODO 4：使用 side_effect 设置两轮响应
+    client = Mock()
+    client.chat.completions.create.side_effect = [
+        response_1,
+        response_2,
+    ]
+    # TODO 5：调用 run_agent()
+    result = run_agent(
+        messages=messages,
+        client=client,
+        model="test model",
+        context=AgentContext(rag_service=Mock()),
+    )
+    # TODO 6：检查 Tool Message 是否包含错误信息
+    assert messages[2] == {
+        "role": "tool",
+        "tool_call_id": "call_002",
+        "content": "Unknown tool: unknown_tool",
+    }
