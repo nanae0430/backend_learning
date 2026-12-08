@@ -58,7 +58,11 @@ def test_agent_with_tool_calls():
         model="test_model",
         context=AgentContext(rag_service=Mock()),
     )
-
+    assert messages[2] == {
+        "role": "tool",
+        "tool_call_id": "call_001",
+        "content": "40.3",
+    }
     assert result == "40.3"
     assert client.chat.completions.create.call_count == 2
     assert message_1 in messages
