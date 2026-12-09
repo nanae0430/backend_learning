@@ -1,5 +1,5 @@
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
-from agent_demo import AgentResult
 
 
 class AskRequest(BaseModel):
@@ -70,7 +70,9 @@ class AgentChatRequest(BaseModel):
 
 
 class AgentChatResponse(BaseModel):
-    answer: AgentResult
+    answer: str
+    status: Literal["completed", "max_steps_exceeded"]
+    steps: int
 
 
 if __name__ == "__main__":
