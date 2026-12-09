@@ -21,6 +21,8 @@ from schemas import (
     DocumentUpdate,
     SearchResponse,
     SourceResponse,
+    AgentChatRequest,
+    AgentChatResponse,
 )
 from redis_demo import r, cached_search
 import asyncio, time, uuid, shutil, re, logging
@@ -38,6 +40,7 @@ from openai import (
 )
 from dotenv import dotenv_values
 from RAG.pipeline.citation import validate_citations
+from agent_demo import run_agent, AgentContext
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -324,3 +327,28 @@ def get_index_task_status(task_id: str):
         raise HTTPException(404, detail="Task not found")
     # 4. 返回 task_id 和 status
     return {"task_id": task_id, "status": status}
+
+
+@app.post("/agent/chat", response_model=AgentChatResponse)
+def agent_chat(
+    request: AgentChatRequest,
+    http_request: Request,
+):
+    # TODO 1：从 app.state 获取 rag_service
+    rag_service = app.state.rag_service
+    # TODO 2：创建 AgentContext
+    context = AgentContext(rag_service=rag_service)
+    # TODO 3：构造 messages
+    # [{"role": "user", "content": request.question}]
+    messages = [{"role": "user", "content": request.question}]
+    # TODO 4：调用 run_agent()
+    # 传入 client、model、context、max_steps
+    answer = run_agent(
+        messages=messages,
+        client=http_request.app.state.llm_client,
+        model=http_request.app.state.llm_model,
+        context=context,
+        max_steps=request.max_steps,
+    )
+    # TODO 5：返回 {"answer": answer}
+    return {"answer": answer}

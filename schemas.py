@@ -63,6 +63,15 @@ class AskResponse(BaseModel):
     sources: list[SourceResponse]
 
 
+class AgentChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    max_steps: int = Field(default=5, ge=1, le=5)
+
+
+class AgentChatResponse(BaseModel):
+    answer: str
+
+
 if __name__ == "__main__":
     from schemas import SearchResponse
 
