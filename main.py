@@ -343,12 +343,18 @@ def agent_chat(
     messages = [{"role": "user", "content": request.question}]
     # TODO 4：调用 run_agent()
     # 传入 client、model、context、max_steps
-    answer = run_agent(
-        messages=messages,
-        client=http_request.app.state.llm_client,
-        model=http_request.app.state.llm_model,
-        context=context,
-        max_steps=request.max_steps,
-    )
+    try:
+        answer = run_agent(
+            messages=messages,
+            client=http_request.app.state.llm_client,
+            model=http_request.app.state.llm_model,
+            context=context,
+            max_steps=request.max_steps,
+        )
+    except APITimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="LLM request timed out",
+        ) from exc
     # TODO 5：返回 {"answer": answer}
     return {"answer": answer}
