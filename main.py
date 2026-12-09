@@ -344,7 +344,7 @@ def agent_chat(
     # TODO 4：调用 run_agent()
     # 传入 client、model、context、max_steps
     try:
-        answer = run_agent(
+        result = run_agent(
             messages=messages,
             client=http_request.app.state.llm_client,
             model=http_request.app.state.llm_model,
@@ -357,4 +357,4 @@ def agent_chat(
             detail="LLM request timed out",
         ) from exc
     # TODO 5：返回 {"answer": answer}
-    return {"answer": answer}
+    return {"answer": result.answer, "status": result.status, "steps": result.steps}

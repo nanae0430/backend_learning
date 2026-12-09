@@ -5,6 +5,7 @@ import json
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
+from typing import Literal
 
 
 @dataclass
@@ -15,7 +16,7 @@ class AgentContext:
 @dataclass
 class AgentResult:
     answer: str
-    status: str
+    status: Literal["completed", "max_steps_exceeded"]
     steps: int
 
 
@@ -79,7 +80,7 @@ def run_agent(
     model: str,
     context: AgentContext,
     max_steps: int = 5,
-) -> str:
+) -> AgentResult:
 
     for step in range(max_steps):
         response = client.chat.completions.create(

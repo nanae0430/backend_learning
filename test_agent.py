@@ -29,7 +29,9 @@ def test_agent_without_tool_calls():
     )
 
     # 6. 检查结果
-    assert result == "Hi!"
+    assert result.answer == "Hi!"
+    assert result.status == "completed"
+    assert result.steps == 1
     assert client.chat.completions.create.call_count == 1
 
 
@@ -63,7 +65,7 @@ def test_agent_with_tool_calls():
         "tool_call_id": "call_001",
         "content": "40.3",
     }
-    assert result == "40.3"
+    assert result.answer == "40.3"
     assert client.chat.completions.create.call_count == 2
     assert message_1 in messages
 
@@ -104,7 +106,7 @@ def test_agent_unknown_tool():
         "content": "Unknown tool: unknown_tool",
     }
     assert client.chat.completions.create.call_count == 2
-    assert result == "Unknown tool: unknown_tool"
+    assert result.answer == "Unknown tool: unknown_tool"
 
 
 def test_agent_invalid_json():
@@ -139,4 +141,4 @@ def test_agent_invalid_json():
     # TODO 6：检查 Tool Message 是否包含错误信息
     assert client.chat.completions.create.call_count == 2
     assert messages[2]["content"] == "Invalid JSON arguments"
-    assert result == "Invalid JSON arguments"
+    assert result.answer == "Invalid JSON arguments"

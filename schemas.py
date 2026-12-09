@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
+from agent_demo import AgentResult
 
 
 class AskRequest(BaseModel):
@@ -69,7 +70,7 @@ class AgentChatRequest(BaseModel):
 
 
 class AgentChatResponse(BaseModel):
-    answer: str
+    answer: AgentResult
 
 
 if __name__ == "__main__":
