@@ -142,3 +142,19 @@ def test_agent_invalid_json():
     assert client.chat.completions.create.call_count == 2
     assert messages[2]["content"] == "Invalid JSON arguments"
     assert result.answer == "Invalid JSON arguments"
+
+
+if __name__ == "__main__":
+    from openai.types.chat import ChatCompletionMessage
+    import json
+
+    message = ChatCompletionMessage(
+        role="assistant",
+        content="Hello!",
+    )
+
+    data = message.model_dump(exclude_none=True)
+    serialized = json.dumps(data)
+
+    print(serialized)
+    print(json.loads(serialized))
