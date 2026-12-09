@@ -12,6 +12,13 @@ class AgentContext:
     rag_service: RAGService
 
 
+@dataclass
+class AgentResult:
+    answer: str
+    status: str
+    steps: int
+
+
 class CalculatorArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -87,7 +94,9 @@ def run_agent(
         messages.append(message)
         # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
         if not message.tool_calls:
-            return message.content
+            return AgentResult(
+                answer=message.content, status="completed", steps=step + 1
+            )
 
         # TODO 3：如果有 tool_calls，执行工具
         for tool_call in message.tool_calls:
@@ -98,7 +107,11 @@ def run_agent(
                 {"role": "tool", "tool_call_id": tool_call.id, "content": result}
             )
     else:
-        return "Agent reached maximum steps without a final answer."
+        return AgentResult(
+            answer="Agent reached maximum steps without a final answer.",
+            status="max_steps_exceeded",
+            steps=step + 1,
+        )
 
 
 tools = [
