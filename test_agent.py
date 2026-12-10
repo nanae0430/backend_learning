@@ -145,16 +145,31 @@ def test_agent_invalid_json():
 
 
 if __name__ == "__main__":
-    from openai.types.chat import ChatCompletionMessage
+    from agent_demo import serialize_messages
     import json
 
-    message = ChatCompletionMessage(
-        role="assistant",
-        content="Hello!",
-    )
+    messages = [
+        {"role": "user", "content": "Calculate 17.5 + 22.8"},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call_001",
+                    "type": "function",
+                    "function": {
+                        "name": "calculator",
+                        "arguments": '{"a":17.5,"b":22.8}',
+                    },
+                }
+            ],
+        },
+        {"role": "tool", "tool_call_id": "call_001", "content": "40.3"},
+    ]
 
-    data = message.model_dump(exclude_none=True)
-    serialized = json.dumps(data)
+    serialized = serialize_messages(messages)
+    restored = json.loads(serialized)
 
-    print(serialized)
-    print(json.loads(serialized))
+    assert restored == messages
+    assert restored[1]["tool_calls"][0]["function"]["name"] == "calculator"
+    assert restored[2]["tool_call_id"] == "call_001"
