@@ -26,3 +26,16 @@ def load_session(session_id: str) -> list:
     # TODO 4：如果存在，使用 json.loads() 恢复列表
     else:
         return json.loads(result)
+
+
+if __name__ == "__main__":
+    messages = [
+        {"role": "user", "content": "17.5 + 22.8"},
+        {"role": "assistant", "content": "40.3"},
+    ]
+    save_session("test001", messages)
+    restored = load_session("test001")
+
+    assert restored == messages
+    assert load_session("nonexistent") == []
+    assert r.ttl("agent:session:test001") == 3600
