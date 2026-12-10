@@ -47,19 +47,19 @@ def search_documents_handler(query: str, context: AgentContext, top_k: int = 5) 
 
 
 def serialize_messages(messages: list) -> str:
-    messages_ = []
+    result = []
     # TODO 1：遍历 messages
-    for i in range(messages):
+    for message in messages:
         # TODO 2：如果是 SDK 对象，使用 model_dump()
         # 如果本来就是 dict，则直接保留
-        if isinstance(messages[i], dict):
-            messages_.append(messages[i])
+        if isinstance(message, dict):
+            result.append(message)
         else:
-            messages_.append(messages[i].model_dump(exclude_none=True))
+            result.append(message.model_dump(exclude_none=True))
 
     # TODO 3：把转换后的整个列表序列化为 JSON
     # TODO 4：返回 JSON 字符串
-    return json.dumps(messages_)
+    return json.dumps(result)
 
 
 def execute_tool(tool_call, context: AgentContext) -> str:
