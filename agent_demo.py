@@ -6,7 +6,6 @@ from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
 from typing import Literal
-from openai.types.chat import ChatCompletionMessage
 
 
 @dataclass
@@ -48,16 +47,19 @@ def search_documents_handler(query: str, context: AgentContext, top_k: int = 5) 
 
 
 def serialize_messages(messages: list) -> str:
+    messages_ = []
     # TODO 1：遍历 messages
     for i in range(messages):
         # TODO 2：如果是 SDK 对象，使用 model_dump()
         # 如果本来就是 dict，则直接保留
-        if type(messages[i]) is ChatCompletionMessage:
-            messages[i] = messages[i].model_dump(exclude_none=True)
+        if isinstance(messages[i], dict):
+            messages_.append(messages[i])
+        else:
+            messages_.append(messages[i].model_dump(exclude_none=True))
 
     # TODO 3：把转换后的整个列表序列化为 JSON
     # TODO 4：返回 JSON 字符串
-    return json.dumps(messages)
+    return json.dumps(messages_)
 
 
 def execute_tool(tool_call, context: AgentContext) -> str:
