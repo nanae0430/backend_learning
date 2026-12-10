@@ -28,6 +28,19 @@ def load_session(session_id: str) -> list:
         return json.loads(result)
 
 
+def trim_history(messages: list, max_turns: int = 5) -> list:
+    # TODO 1：找到所有 role == "user" 的消息位置
+    user_messages = [message for message in messages if message["role"] == "user"]
+
+    # TODO 2：如果用户轮数不超过 max_turns，直接返回
+    if len(user_messages) <= max_turns:
+        return user_messages
+    # TODO 3：如果超过，只保留最近 max_turns 轮对话
+    # TODO 4：返回裁剪后的列表
+    else:
+        return user_messages[-max_turns:]
+
+
 def test_session():
     messages = [
         {"role": "user", "content": "17.5 + 22.8"},
