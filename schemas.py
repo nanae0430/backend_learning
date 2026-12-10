@@ -67,6 +67,7 @@ class AskResponse(BaseModel):
 class AgentChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     max_steps: int = Field(default=5, ge=1, le=5)
+    session_id: str = Field(min_length=1, max_length=64)
 
 
 class AgentChatResponse(BaseModel):

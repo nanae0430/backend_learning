@@ -20,7 +20,7 @@ def load_session(session_id: str) -> list:
     # TODO 2：使用 r.get() 读取
     result = r.get(key)
     # TODO 3：如果 Key 不存在，返回 []
-    if not result:
+    if result is None:
         return []
 
     # TODO 4：如果存在，使用 json.loads() 恢复列表
@@ -28,7 +28,7 @@ def load_session(session_id: str) -> list:
         return json.loads(result)
 
 
-if __name__ == "__main__":
+def test_session():
     messages = [
         {"role": "user", "content": "17.5 + 22.8"},
         {"role": "assistant", "content": "40.3"},
@@ -38,4 +38,4 @@ if __name__ == "__main__":
 
     assert restored == messages
     assert load_session("nonexistent") == []
-    assert r.ttl("agent:session:test001") == 3600
+    assert 3500 < r.ttl("agent:session:test001") <= 3600
