@@ -41,7 +41,7 @@ from openai import (
 from dotenv import dotenv_values
 from RAG.pipeline.citation import validate_citations
 from agent_demo import run_agent, AgentContext
-from agent_session import save_session, load_session
+from agent_session import save_session, load_session, trim_history
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -337,6 +337,7 @@ def agent_chat(
 ):
     messages = load_session(request.session_id)
     messages.append({"role": "user", "content": request.question})
+    messages = trim_history(messages, max_turns=5)
     # TODO 1：从 app.state 获取 rag_service
     rag_service = app.state.rag_service
     # TODO 2：创建 AgentContext
@@ -358,6 +359,8 @@ def agent_chat(
             status_code=504,
             detail="LLM request timed out",
         ) from exc
+
+    messages = trim_history(messages, max_turns=5)
     save_session(request.session_id, messages)
     # TODO 5：返回 {"answer": answer}
     return {"answer": result.answer, "status": result.status, "steps": result.steps}
