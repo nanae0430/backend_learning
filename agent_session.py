@@ -29,21 +29,25 @@ def load_session(session_id: str) -> list:
 
 
 def trim_history(messages: list, max_turns: int = 5) -> list:
-    # TODO 1：找到所有 role == "user" 的消息位置
     if max_turns < 1:
         raise ValueError("max_turns must be positive")
 
-    user_indices = [
-        i for i, message in enumerate(messages) if message["role"] == "user"
-    ]
-    # TODO 2：如果用户轮数不超过 max_turns，直接返回
+    user_indices = []
+
+    for i, message in enumerate(messages):
+        if isinstance(message, dict):
+            role = message.get("role")
+        else:
+            role = getattr(message, "role", None)
+
+        if role == "user":
+            user_indices.append(i)
+
     if len(user_indices) <= max_turns:
         return messages[:]
-    # TODO 3：如果超过，只保留最近 max_turns 轮对话
-    # TODO 4：返回裁剪后的列表
-    else:
-        start = user_indices[-max_turns]
-        return messages[start:]
+
+    start = user_indices[-max_turns]
+    return messages[start:]
 
 
 def test_session():
@@ -57,19 +61,16 @@ def test_session():
     assert restored == messages
     assert load_session("nonexistent") == []
     assert 3500 < r.ttl("agent:session:test001") <= 3600
+    from openai.types.chat import ChatCompletionMessage
 
     messages = [
         {"role": "user", "content": "Q1"},
-        {"role": "assistant", "content": "A1"},
+        ChatCompletionMessage(role="assistant", content="A1"),
         {"role": "user", "content": "Q2"},
-        {"role": "assistant", "tool_calls": [{"id": "call_1"}]},
-        {"role": "tool", "tool_call_id": "call_1", "content": "result"},
-        {"role": "assistant", "content": "A2"},
-        {"role": "user", "content": "Q3"},
-        {"role": "assistant", "content": "A3"},
+        ChatCompletionMessage(role="assistant", content="A2"),
     ]
 
-    result = trim_history(messages, max_turns=2)
+    result = trim_history(messages, max_turns=1)
 
     assert result == messages[2:]
-    assert len(result) == 6
+    assert result[1].role == "assistant"
