@@ -21,6 +21,7 @@ class AgentResult:
     prompt_tokens: int
     completion_tokens: int
     total_tokens: int
+    tool_calls_count: int
 
 
 class CalculatorArgs(BaseModel):
@@ -103,6 +104,7 @@ def run_agent(
     prompt_tokens = 0
     completion_tokens = 0
     total_tokens = 0
+    tool_calls_count = 0
     for step in range(max_steps):
         response = client.chat.completions.create(
             model=model,
@@ -128,12 +130,13 @@ def run_agent(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
             )
 
         # TODO 3：如果有 tool_calls，执行工具
         for tool_call in message.tool_calls:
             result = execute_tool(tool_call, context)
-
+            tool_calls_count += 1
             # TODO 4：将工具结果加入 messages
             messages.append(
                 {"role": "tool", "tool_call_id": tool_call.id, "content": result}
@@ -146,6 +149,7 @@ def run_agent(
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             total_tokens=total_tokens,
+            tool_calls_count=tool_calls_count,
         )
 
 

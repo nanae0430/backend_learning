@@ -346,6 +346,7 @@ def agent_chat(
     # [{"role": "user", "content": request.question}]
     # TODO 4：调用 run_agent()
     # 传入 client、model、context、max_steps
+    start = time.perf_counter()
     try:
         result = run_agent(
             messages=messages,
@@ -359,7 +360,7 @@ def agent_chat(
             status_code=504,
             detail="LLM request timed out",
         ) from exc
-
+    elapsed = time.perf_counter() - start
     messages = trim_history(messages, max_turns=5)
     save_session(request.session_id, messages)
     # TODO 5：返回 {"answer": answer}
@@ -370,4 +371,6 @@ def agent_chat(
         "prompt_tokens": result.prompt_tokens,
         "completion_tokens": result.completion_tokens,
         "total_tokens": result.total_tokens,
+        "tool_calls_count": result.tool_calls_count,
+        "elasped": elapsed,
     }
