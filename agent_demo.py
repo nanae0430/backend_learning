@@ -22,7 +22,7 @@ class AgentResult:
     completion_tokens: int
     total_tokens: int
     tool_calls_count: int
-    traces: dict
+    traces: list[dict]
 
 
 class CalculatorArgs(BaseModel):
@@ -67,7 +67,7 @@ def serialize_messages(messages: list) -> str:
     return json.dumps(result)
 
 
-def execute_tool(tool_call, context: AgentContext) -> str:
+def execute_tool(tool_call, context: AgentContext) -> tuple[str, dict]:
     # TODO 1: 获取工具名称
     # TODO 2: 判断工具是否存在
     # TODO 3: 解析 JSON
@@ -141,6 +141,7 @@ def run_agent(
                 completion_tokens=completion_tokens,
                 total_tokens=total_tokens,
                 tool_calls_count=tool_calls_count,
+                traces=traces,
             )
 
         # TODO 3：如果有 tool_calls，执行工具
