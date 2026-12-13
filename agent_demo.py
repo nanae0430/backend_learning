@@ -97,7 +97,9 @@ def run_agent(
     context: AgentContext,
     max_steps: int = 5,
 ) -> AgentResult:
-
+    prompt_tokens = 0
+    completion_tokens = 0
+    total_tokens = 0
     for step in range(max_steps):
         response = client.chat.completions.create(
             model=model,
@@ -105,7 +107,11 @@ def run_agent(
             tools=tools,
             tool_choice="auto",
         )
-
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            prompt_tokens += usage.prompt_tokens
+            completion_tokens = usage.completion_tokens
+            total_tokens = usage.total_tokens
         message = response.choices[0].message
         # TODO 1：保存 Assistant 消息
         messages.append(message)
