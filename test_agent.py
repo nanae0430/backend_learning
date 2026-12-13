@@ -68,6 +68,7 @@ def test_agent_with_tool_calls():
     assert result.answer == "40.3"
     assert client.chat.completions.create.call_count == 2
     assert message_1 in messages
+    assert result.tool_calls_count == len(result.traces)
 
 
 def test_agent_unknown_tool():
