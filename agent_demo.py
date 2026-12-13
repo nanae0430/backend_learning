@@ -135,8 +135,8 @@ def run_agent(
 
         # TODO 3：如果有 tool_calls，执行工具
         for tool_call in message.tool_calls:
-            result = execute_tool(tool_call, context)
             tool_calls_count += 1
+            result = execute_tool(tool_call, context)
             # TODO 4：将工具结果加入 messages
             messages.append(
                 {"role": "tool", "tool_call_id": tool_call.id, "content": result}
