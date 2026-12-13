@@ -18,6 +18,9 @@ class AgentResult:
     answer: str
     status: Literal["completed", "max_steps_exceeded"]
     steps: int
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
 
 
 class CalculatorArgs(BaseModel):
@@ -110,8 +113,9 @@ def run_agent(
         usage = getattr(response, "usage", None)
         if usage is not None:
             prompt_tokens += usage.prompt_tokens
-            completion_tokens = usage.completion_tokens
-            total_tokens = usage.total_tokens
+            completion_tokens += usage.completion_tokens
+            total_tokens += usage.total_tokens
+
         message = response.choices[0].message
         # TODO 1：保存 Assistant 消息
         messages.append(message)
@@ -134,6 +138,9 @@ def run_agent(
             answer="Agent reached maximum steps without a final answer.",
             status="max_steps_exceeded",
             steps=step + 1,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
         )
 
 
