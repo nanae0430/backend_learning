@@ -112,9 +112,9 @@ def run_agent(
         )
         usage = getattr(response, "usage", None)
         if usage is not None:
-            prompt_tokens += usage.prompt_tokens
-            completion_tokens += usage.completion_tokens
-            total_tokens += usage.total_tokens
+            prompt_tokens += usage.prompt_tokens or 0
+            completion_tokens += usage.completion_tokens or 0
+            total_tokens += usage.total_tokens or 0
 
         message = response.choices[0].message
         # TODO 1：保存 Assistant 消息
@@ -122,7 +122,12 @@ def run_agent(
         # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
         if not message.tool_calls:
             return AgentResult(
-                answer=message.content, status="completed", steps=step + 1
+                answer=message.content,
+                status="completed",
+                steps=step + 1,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
             )
 
         # TODO 3：如果有 tool_calls，执行工具
