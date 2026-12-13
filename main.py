@@ -373,4 +373,5 @@ def agent_chat(
         "total_tokens": result.total_tokens,
         "tool_calls_count": result.tool_calls_count,
         "elapsed": elapsed,
+        "traces": result.traces,
     }

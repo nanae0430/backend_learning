@@ -22,6 +22,7 @@ class AgentResult:
     completion_tokens: int
     total_tokens: int
     tool_calls_count: int
+    traces: dict
 
 
 class CalculatorArgs(BaseModel):
@@ -160,6 +161,7 @@ def run_agent(
             completion_tokens=completion_tokens,
             total_tokens=total_tokens,
             tool_calls_count=tool_calls_count,
+            traces=traces,
         )
 
 

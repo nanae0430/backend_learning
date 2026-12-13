@@ -79,6 +79,7 @@ class AgentChatResponse(BaseModel):
     total_tokens: int
     tool_calls_count: int
     elapsed: float
+    traces: dict
 
 
 if __name__ == "__main__":
