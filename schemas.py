@@ -74,6 +74,9 @@ class AgentChatResponse(BaseModel):
     answer: str
     status: Literal["completed", "max_steps_exceeded"]
     steps: int
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
 
 
 if __name__ == "__main__":

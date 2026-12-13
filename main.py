@@ -363,4 +363,11 @@ def agent_chat(
     messages = trim_history(messages, max_turns=5)
     save_session(request.session_id, messages)
     # TODO 5：返回 {"answer": answer}
-    return {"answer": result.answer, "status": result.status, "steps": result.steps}
+    return {
+        "answer": result.answer,
+        "status": result.status,
+        "steps": result.steps,
+        "prompt_tokens": result.prompt_tokens,
+        "completion_tokens": result.completion_tokens,
+        "total_tokens": result.total_tokens,
+    }
