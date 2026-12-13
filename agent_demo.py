@@ -1,7 +1,7 @@
 from pathlib import Path
 from openai import OpenAI
 from dotenv import dotenv_values
-import json
+import json, time
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
@@ -73,8 +73,9 @@ def execute_tool(tool_call, context: AgentContext) -> str:
     # TODO 4: 使用 Pydantic 验证参数
     # TODO 5: 执行工具
     # TODO 6: 处理异常并返回字符串
+    start = time.perf_counter()
     func_name = tool_call.function.name
-
+    status = "failed"
     if func_name in tool_registry:
         try:
             arguments = json.loads(tool_call.function.arguments)
@@ -82,6 +83,7 @@ def execute_tool(tool_call, context: AgentContext) -> str:
             result = tool_registry[func_name](
                 **valid_args.model_dump(), context=context
             )
+            status = "success"
 
         except json.JSONDecodeError:
             result = "Invalid JSON arguments"
@@ -90,8 +92,14 @@ def execute_tool(tool_call, context: AgentContext) -> str:
 
     else:
         result = f"Unknown tool: {func_name}"
-
-    return str(result)
+    elapsed = time.perf_counter() - start
+    trace = {
+        "tool_name": func_name,
+        "tool_call_id": tool_call.id,
+        "status": status,
+        "elapsed": elapsed,
+    }
+    return str(result), trace
 
 
 def run_agent(
@@ -105,6 +113,7 @@ def run_agent(
     completion_tokens = 0
     total_tokens = 0
     tool_calls_count = 0
+    traces = []
     for step in range(max_steps):
         response = client.chat.completions.create(
             model=model,
@@ -136,7 +145,8 @@ def run_agent(
         # TODO 3：如果有 tool_calls，执行工具
         for tool_call in message.tool_calls:
             tool_calls_count += 1
-            result = execute_tool(tool_call, context)
+            result, trace = execute_tool(tool_call, context)
+            traces.append(trace)
             # TODO 4：将工具结果加入 messages
             messages.append(
                 {"role": "tool", "tool_call_id": tool_call.id, "content": result}
