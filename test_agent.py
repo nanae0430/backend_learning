@@ -1,6 +1,19 @@
 from unittest.mock import Mock
 from types import SimpleNamespace
-from agent_demo import run_agent, AgentContext
+from agent_demo import run_agent, AgentContext, execute_tool
+from agent_session import trim_history, load_session, save_session, r
+
+
+def test_excute_tool_error():
+    tool_call = SimpleNamespace(
+        id="call_001",
+        function=SimpleNamespace(
+            name="calculator",
+            arguments='{"a": 17.5, "b": 22.8}',
+        ),
+    )
+    caculator = Mock()
+    caculator.side_effect = RuntimeError("Database connection failed")
 
 
 def test_agent_without_tool_calls():
@@ -150,6 +163,32 @@ def test_agent_invalid_json():
     assert messages[2]["content"] == "Invalid JSON arguments"
     assert result.answer == "Invalid JSON arguments"
     assert result.traces[0]["status"] == "failed"
+
+
+def test_session():
+    messages = [
+        {"role": "user", "content": "17.5 + 22.8"},
+        {"role": "assistant", "content": "40.3"},
+    ]
+    save_session("test001", messages)
+    restored = load_session("test001")
+
+    assert restored == messages
+    assert load_session("nonexistent") == []
+    assert 3500 < r.ttl("agent:session:test001") <= 3600
+    from openai.types.chat import ChatCompletionMessage
+
+    messages = [
+        {"role": "user", "content": "Q1"},
+        ChatCompletionMessage(role="assistant", content="A1"),
+        {"role": "user", "content": "Q2"},
+        ChatCompletionMessage(role="assistant", content="A2"),
+    ]
+
+    result = trim_history(messages, max_turns=1)
+
+    assert result == messages[2:]
+    assert result[1].role == "assistant"
 
 
 if __name__ == "__main__":

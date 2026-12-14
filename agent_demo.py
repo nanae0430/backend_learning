@@ -106,8 +106,8 @@ def execute_tool(tool_call, context: AgentContext) -> tuple[str, dict]:
         logger.exception("Invalid tool arguments")
         result = "Invalid tool arguments"
     except RuntimeError:
-        logger.exception("Runtime too long")
-        result = "Runtime too long"
+        logger.exception("Tool execution failed")
+        result = "Tool temporarily unavailable"
     except TimeoutError:
         logger.exception("Timeout")
         result = "Timeout"

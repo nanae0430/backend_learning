@@ -48,29 +48,3 @@ def trim_history(messages: list, max_turns: int = 5) -> list:
 
     start = user_indices[-max_turns]
     return messages[start:]
-
-
-def test_session():
-    messages = [
-        {"role": "user", "content": "17.5 + 22.8"},
-        {"role": "assistant", "content": "40.3"},
-    ]
-    save_session("test001", messages)
-    restored = load_session("test001")
-
-    assert restored == messages
-    assert load_session("nonexistent") == []
-    assert 3500 < r.ttl("agent:session:test001") <= 3600
-    from openai.types.chat import ChatCompletionMessage
-
-    messages = [
-        {"role": "user", "content": "Q1"},
-        ChatCompletionMessage(role="assistant", content="A1"),
-        {"role": "user", "content": "Q2"},
-        ChatCompletionMessage(role="assistant", content="A2"),
-    ]
-
-    result = trim_history(messages, max_turns=1)
-
-    assert result == messages[2:]
-    assert result[1].role == "assistant"
