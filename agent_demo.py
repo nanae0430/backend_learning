@@ -1,11 +1,22 @@
 from pathlib import Path
 from openai import OpenAI
 from dotenv import dotenv_values
-import json, time
+import json, time, logging
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
 from typing import Literal
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+handler = logging.StreamHandler()
+handler.setFormatter(
+    logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+)
+
+logger.addHandler(handler)
+logger.propagate = False
 
 
 @dataclass
@@ -89,15 +100,23 @@ def execute_tool(tool_call, context: AgentContext) -> tuple[str, dict]:
         else:
             result = f"Unknown tool: {func_name}"
     except json.JSONDecodeError:
+        logger.exception("Invalid JSON arguments")
         result = "Invalid JSON arguments"
     except ValidationError:
+        logger.exception("Invalid tool arguments")
         result = "Invalid tool arguments"
+    except RuntimeError:
+        logger.exception("Runtime too long")
+        result = "Runtime too long"
     except TimeoutError:
+        logger.exception("Timeout")
         result = "Timeout"
     except Exception:
+        logger.exception("Unknown error")
         result = "Unknown error"
     finally:
         elapsed = time.perf_counter() - start
+        logger.info("tool executed in %.3f seconds", elapsed)
 
     trace = {
         "tool_name": func_name,
