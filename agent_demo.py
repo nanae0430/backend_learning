@@ -141,17 +141,7 @@ def run_agent(
     tool_calls_count = 0
     traces = []
     for step in range(max_steps):
-        if max_total_tokens is not None and total_tokens >= max_total_tokens:
-            return AgentResult(
-                answer="Agent reached maximum tokens without a final answer.",
-                status="completed",
-                steps=step + 1,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
-                tool_calls_count=tool_calls_count,
-                traces=traces,
-            )
+
         response = client.chat.completions.create(
             model=model,
             messages=messages,
@@ -166,7 +156,7 @@ def run_agent(
         if max_total_tokens is not None and total_tokens >= max_total_tokens:
             return AgentResult(
                 answer="Agent reached maximum tokens without a final answer.",
-                status="completed",
+                status="token_budget_exceeded",
                 steps=step + 1,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
