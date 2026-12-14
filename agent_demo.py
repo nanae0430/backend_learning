@@ -133,6 +133,7 @@ def run_agent(
     model: str,
     context: AgentContext,
     max_steps: int = 5,
+    max_total_tokens: None | int = None,
 ) -> AgentResult:
     prompt_tokens = 0
     completion_tokens = 0
@@ -140,6 +141,17 @@ def run_agent(
     tool_calls_count = 0
     traces = []
     for step in range(max_steps):
+        if max_total_tokens is not None and total_tokens >= max_total_tokens:
+            return AgentResult(
+                answer="Agent reached maximum tokens without a final answer.",
+                status="completed",
+                steps=step + 1,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
+                traces=traces,
+            )
         response = client.chat.completions.create(
             model=model,
             messages=messages,
@@ -151,7 +163,17 @@ def run_agent(
             prompt_tokens += usage.prompt_tokens or 0
             completion_tokens += usage.completion_tokens or 0
             total_tokens += usage.total_tokens or 0
-
+        if max_total_tokens is not None and total_tokens >= max_total_tokens:
+            return AgentResult(
+                answer="Agent reached maximum tokens without a final answer.",
+                status="completed",
+                steps=step + 1,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
+                traces=traces,
+            )
         message = response.choices[0].message
         # TODO 1：保存 Assistant 消息
         messages.append(message)
