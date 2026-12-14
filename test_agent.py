@@ -239,7 +239,7 @@ def test_agent_overbudget_tool_calls(prompt_tokens, completion_tokens, total_tok
         id="call_001",
         function=SimpleNamespace(
             name="calculator",
-            arguments='{"a": 17.5, "b": }',
+            arguments='{"a": 17.5, "b": 111}',
         ),
     )
     message = SimpleNamespace(tool_calls=[tool_call], content=None)
