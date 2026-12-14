@@ -27,7 +27,7 @@ class AgentContext:
 @dataclass
 class AgentResult:
     answer: str
-    status: Literal["completed", "max_steps_exceeded"]
+    status: Literal["completed", "max_steps_exceeded", "token_budget_exceeded"]
     steps: int
     prompt_tokens: int
     completion_tokens: int
@@ -153,6 +153,19 @@ def run_agent(
             prompt_tokens += usage.prompt_tokens or 0
             completion_tokens += usage.completion_tokens or 0
             total_tokens += usage.total_tokens or 0
+        message = response.choices[0].message
+        if not message.tool_calls:
+            messages.append(message)
+            return AgentResult(
+                answer=message.content,
+                status="completed",
+                steps=step + 1,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
+                traces=traces,
+            )
         if max_total_tokens is not None and total_tokens >= max_total_tokens:
             return AgentResult(
                 answer="Agent reached maximum tokens without a final answer.",
@@ -164,21 +177,9 @@ def run_agent(
                 tool_calls_count=tool_calls_count,
                 traces=traces,
             )
-        message = response.choices[0].message
         # TODO 1：保存 Assistant 消息
         messages.append(message)
         # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
-        if not message.tool_calls:
-            return AgentResult(
-                answer=message.content,
-                status="completed",
-                steps=step + 1,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
-                tool_calls_count=tool_calls_count,
-                traces=traces,
-            )
 
         # TODO 3：如果有 tool_calls，执行工具
         for tool_call in message.tool_calls:
