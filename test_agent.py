@@ -2,6 +2,7 @@ from unittest.mock import Mock, patch
 from types import SimpleNamespace
 from agent_demo import run_agent, AgentContext, execute_tool, tool_registry
 from agent_session import trim_history, load_session, save_session, r
+import pytest
 
 
 def test_excute_tool_error():
@@ -21,6 +22,32 @@ def test_excute_tool_error():
         assert trace["status"] == "failed"
         assert search_mock.call_count == 1
         assert "Database connection failed" not in result
+
+
+def test_session():
+    messages = [
+        {"role": "user", "content": "17.5 + 22.8"},
+        {"role": "assistant", "content": "40.3"},
+    ]
+    save_session("test001", messages)
+    restored = load_session("test001")
+
+    assert restored == messages
+    assert load_session("nonexistent") == []
+    assert 3500 < r.ttl("agent:session:test001") <= 3600
+    from openai.types.chat import ChatCompletionMessage
+
+    messages = [
+        {"role": "user", "content": "Q1"},
+        ChatCompletionMessage(role="assistant", content="A1"),
+        {"role": "user", "content": "Q2"},
+        ChatCompletionMessage(role="assistant", content="A2"),
+    ]
+
+    result = trim_history(messages, max_turns=1)
+
+    assert result == messages[2:]
+    assert result[1].role == "assistant"
 
 
 def test_agent_without_tool_calls():
@@ -172,30 +199,60 @@ def test_agent_invalid_json():
     assert result.traces[0]["status"] == "failed"
 
 
-def test_session():
-    messages = [
-        {"role": "user", "content": "17.5 + 22.8"},
-        {"role": "assistant", "content": "40.3"},
-    ]
-    save_session("test001", messages)
-    restored = load_session("test001")
+@pytest.mark.parametrize(
+    "prompt_tokens,completion_tokens,total_tokens", [[100, 200, 300], [800, 300, 1100]]
+)
+def test_agent_final_answer(prompt_tokens, completion_tokens, total_tokens):
+    message = SimpleNamespace(tool_calls=None, content="final answer")
+    usage = SimpleNamespace(
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+    )
+    response = SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage)
+    client = Mock()
+    client.chat.completions.create.side_effect = [response]
+    result = run_agent(
+        messages=[{"role": "user", "content": "Q1"}],
+        client=client,
+        model="test model",
+        context=AgentContext(rag_service=Mock()),
+        max_total_tokens=1000,
+    )
+    assert result.answer == "final answer"
+    assert result.status == "completed"
 
-    assert restored == messages
-    assert load_session("nonexistent") == []
-    assert 3500 < r.ttl("agent:session:test001") <= 3600
-    from openai.types.chat import ChatCompletionMessage
 
-    messages = [
-        {"role": "user", "content": "Q1"},
-        ChatCompletionMessage(role="assistant", content="A1"),
-        {"role": "user", "content": "Q2"},
-        ChatCompletionMessage(role="assistant", content="A2"),
-    ]
-
-    result = trim_history(messages, max_turns=1)
-
-    assert result == messages[2:]
-    assert result[1].role == "assistant"
+@pytest.mark.parametrize(
+    "prompt_tokens,completion_tokens,total_tokens", [[800, 300, 1100]]
+)
+def test_agent_overbudget_tool_calls(prompt_tokens, completion_tokens, total_tokens):
+    message = SimpleNamespace(tool_calls=None, content="final answer")
+    usage = SimpleNamespace(
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+    )
+    tool_call = SimpleNamespace(
+        id="call_001",
+        function=SimpleNamespace(
+            name="calculator",
+            arguments='{"a": 17.5, "b": }',
+        ),
+    )
+    message = SimpleNamespace(tool_calls=[tool_call], content=None)
+    response = SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage)
+    client = Mock()
+    client.chat.completions.create.side_effect = [response]
+    result = run_agent(
+        messages=[{"role": "user", "content": "Q1"}],
+        client=client,
+        model="test model",
+        context=AgentContext(rag_service=Mock()),
+        max_total_tokens=1000,
+    )
+    assert result.answer == "Agent reached maximum tokens without a final answer."
+    assert result.status == "token_budget_exceeded"
 
 
 if __name__ == "__main__":
