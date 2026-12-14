@@ -33,6 +33,7 @@ def test_agent_without_tool_calls():
     assert result.status == "completed"
     assert result.steps == 1
     assert client.chat.completions.create.call_count == 1
+    assert len(result.traces) == 0
 
 
 def test_agent_with_tool_calls():
@@ -69,6 +70,11 @@ def test_agent_with_tool_calls():
     assert client.chat.completions.create.call_count == 2
     assert message_1 in messages
     assert result.tool_calls_count == len(result.traces)
+    assert result.traces[0]["tool_name"] == "calculator"
+    assert result.traces[0]["tool_call_id"] == "call_001"
+    assert result.traces[0]["status"] == "success"
+    assert isinstance(result.traces[0]["elapsed"], float)
+    assert result.traces[0]["elapsed"] >= 0
 
 
 def test_agent_unknown_tool():
@@ -143,6 +149,7 @@ def test_agent_invalid_json():
     assert client.chat.completions.create.call_count == 2
     assert messages[2]["content"] == "Invalid JSON arguments"
     assert result.answer == "Invalid JSON arguments"
+    assert result.traces[0]["status"] == "failed"
 
 
 if __name__ == "__main__":

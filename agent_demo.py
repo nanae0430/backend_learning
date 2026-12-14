@@ -77,23 +77,28 @@ def execute_tool(tool_call, context: AgentContext) -> tuple[str, dict]:
     start = time.perf_counter()
     func_name = tool_call.function.name
     status = "failed"
-    if func_name in tool_registry:
-        try:
+    try:
+        if func_name in tool_registry:
+
             arguments = json.loads(tool_call.function.arguments)
             valid_args = tool_schemas[func_name].model_validate(arguments)
             result = tool_registry[func_name](
                 **valid_args.model_dump(), context=context
             )
             status = "success"
+        else:
+            result = f"Unknown tool: {func_name}"
+    except json.JSONDecodeError:
+        result = "Invalid JSON arguments"
+    except ValidationError:
+        result = "Invalid tool arguments"
+    except TimeoutError:
+        result = "Timeout"
+    except Exception:
+        result = "Unknown error"
+    finally:
+        elapsed = time.perf_counter() - start
 
-        except json.JSONDecodeError:
-            result = "Invalid JSON arguments"
-        except ValidationError:
-            result = "Invalid tool arguments"
-
-    else:
-        result = f"Unknown tool: {func_name}"
-    elapsed = time.perf_counter() - start
     trace = {
         "tool_name": func_name,
         "tool_call_id": tool_call.id,
