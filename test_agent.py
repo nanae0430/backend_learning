@@ -12,14 +12,14 @@ def test_excute_tool_error():
             arguments='{"a": 17.5, "b": 22.8}',
         ),
     )
-    caculator_mock = Mock()
-    caculator_mock.side_effect = RuntimeError("Database connection failed")
-    with patch.dict(tool_registry, {"caculator": caculator_mock}):
+    calculator_mock = Mock()
+    calculator_mock.side_effect = RuntimeError("Database connection failed")
+    with patch.dict(tool_registry, {"calculator": calculator_mock}):
         result, trace = execute_tool(
             tool_call, context=AgentContext(rag_service=Mock())
         )
         assert trace["status"] == "failed"
-        assert caculator_mock.call_count == 1
+        assert calculator_mock.call_count == 1
 
 
 def test_agent_without_tool_calls():
