@@ -10,7 +10,7 @@ def test_excute_tool_error():
         id="call_001",
         function=SimpleNamespace(
             name="search_documents",
-            arguments='{"qeury": 17.5, "context": context}',
+            arguments='{"query": "aaa"}',
         ),
     )
     search_mock = Mock()
