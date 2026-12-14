@@ -5,21 +5,22 @@ from agent_session import trim_history, load_session, save_session, r
 
 
 def test_excute_tool_error():
+    context = AgentContext(rag_service=Mock())
     tool_call = SimpleNamespace(
         id="call_001",
         function=SimpleNamespace(
-            name="calculator",
-            arguments='{"a": 17.5, "b": 22.8}',
+            name="search_documents",
+            arguments='{"qeury": 17.5, "context": context}',
         ),
     )
-    calculator_mock = Mock()
-    calculator_mock.side_effect = RuntimeError("Database connection failed")
-    with patch.dict(tool_registry, {"calculator": calculator_mock}):
-        result, trace = execute_tool(
-            tool_call, context=AgentContext(rag_service=Mock())
-        )
+    search_mock = Mock()
+    search_mock.side_effect = RuntimeError("Database connection failed")
+    with patch.dict(tool_registry, {"search_documents": search_mock}):
+        result, trace = execute_tool(tool_call, context=context)
+
         assert trace["status"] == "failed"
-        assert calculator_mock.call_count == 1
+        assert search_mock.call_count == 1
+        assert "Database connection failed" not in result
 
 
 def test_agent_without_tool_calls():
