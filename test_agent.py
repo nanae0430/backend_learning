@@ -200,7 +200,8 @@ def test_agent_invalid_json():
 
 
 @pytest.mark.parametrize(
-    "prompt_tokens,completion_tokens,total_tokens", [[100, 200, 300], [800, 300, 1100]]
+    "prompt_tokens,completion_tokens,total_tokens",
+    [[100, 200, 300], [200, 800, 1000], [800, 300, 1100]],
 )
 def test_agent_final_answer(prompt_tokens, completion_tokens, total_tokens):
     message = SimpleNamespace(tool_calls=None, content="final answer")
@@ -210,10 +211,11 @@ def test_agent_final_answer(prompt_tokens, completion_tokens, total_tokens):
         total_tokens=total_tokens,
     )
     response = SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage)
+    messages = [{"role": "user", "content": "Q1"}]
     client = Mock()
     client.chat.completions.create.side_effect = [response]
     result = run_agent(
-        messages=[{"role": "user", "content": "Q1"}],
+        messages=messages,
         client=client,
         model="test model",
         context=AgentContext(rag_service=Mock()),
@@ -243,9 +245,10 @@ def test_agent_overbudget_tool_calls(prompt_tokens, completion_tokens, total_tok
     message = SimpleNamespace(tool_calls=[tool_call], content=None)
     response = SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage)
     client = Mock()
+    messages = [{"role": "user", "content": "Q1"}]
     client.chat.completions.create.side_effect = [response]
     result = run_agent(
-        messages=[{"role": "user", "content": "Q1"}],
+        messages=messages,
         client=client,
         model="test model",
         context=AgentContext(rag_service=Mock()),
@@ -253,6 +256,10 @@ def test_agent_overbudget_tool_calls(prompt_tokens, completion_tokens, total_tok
     )
     assert result.answer == "Agent reached maximum tokens without a final answer."
     assert result.status == "token_budget_exceeded"
+    assert result.tool_calls_count == 0
+    assert len(result.traces) == 0
+    assert len(messages) == 1
+    assert client.chat.completions.create.call_count == 1
 
 
 if __name__ == "__main__":
