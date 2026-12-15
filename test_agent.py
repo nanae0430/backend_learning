@@ -24,6 +24,30 @@ def test_excute_tool_error():
         assert "Database connection failed" not in result
 
 
+def test_excute_tool_timeout():
+    context = AgentContext(rag_service=Mock())
+    tool_call = SimpleNamespace(
+        id="call_001",
+        function=SimpleNamespace(
+            name="search_mock",
+            arguments='{"a": 17.5, "b": 22.8}',
+        ),
+    )
+    search_mock = Mock()
+
+    search_mock.side_effect = [
+        TimeoutError("Request timeout"),
+        TimeoutError("Request timeout"),
+        "40.3",
+    ]
+    with patch.dict(tool_registry, {"search_documents": search_mock}):
+        result, trace = execute_tool(tool_call, context=context)
+
+        assert search_mock.call_count == 3
+        assert result == "40.3"
+        assert trace["status"] == "success"
+
+
 def test_session():
     messages = [
         {"role": "user", "content": "17.5 + 22.8"},
