@@ -107,11 +107,6 @@ def execute_tool(
 
             break
 
-        except json.JSONDecodeError:
-            logger.exception("Invalid JSON arguments")
-            result = "Invalid JSON arguments"
-            break
-
         except TimeoutError:
             if attempt < max_attempts - 1:
                 time.sleep(base_delay * 2**attempt)
@@ -125,6 +120,11 @@ def execute_tool(
             else:
                 logger.exception("Tool connection failed")
                 result = "Unable to connect to the service. Please try again later."
+
+        except json.JSONDecodeError:
+            logger.exception("Invalid JSON arguments")
+            result = "Invalid JSON arguments"
+            break
 
         except ValidationError:
             logger.exception("Invalid tool arguments")

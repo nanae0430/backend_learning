@@ -92,12 +92,15 @@ def test_execute_tool_timeout():
         TimeoutError("Request timeout"),
         "40.3",
     ]
-    with patch.dict(tool_registry, {"calculator": search_mock}):
+    with patch.dict(tool_registry, {"calculator": search_mock}), patch(
+        "agent_demo.time.sleep"
+    ) as sleep_mock:
         result, trace = execute_tool(tool_call, context=context)
 
         assert search_mock.call_count == 3
         assert result == "40.3"
         assert trace["status"] == "success"
+        assert sleep_mock.call_count == 2
 
 
 def test_session():
