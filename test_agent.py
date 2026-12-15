@@ -24,7 +24,59 @@ def test_excute_tool_error():
         assert "Database connection failed" not in result
 
 
-def test_excute_tool_timeout():
+@pytest.mark.parametrize(
+    "side_effect,call_count,attempt",
+    [
+        [
+            ["40.3"],
+            1,
+            1,
+        ],
+        [
+            [
+                TimeoutError("Request timeout"),
+                TimeoutError("Request timeout"),
+                "40.3",
+            ],
+            3,
+            3,
+        ],
+        [
+            [
+                TimeoutError("Request timeout"),
+                TimeoutError("Request timeout"),
+                TimeoutError("Request timeout"),
+            ],
+            3,
+            3,
+        ],
+        [
+            [RuntimeError("ssss")],
+            1,
+            1,
+        ],
+    ],
+)
+def test_execute_tool_attempt(side_effect, attempt, call_count):
+    context = AgentContext(rag_service=Mock())
+    tool_call = SimpleNamespace(
+        id="call_001",
+        function=SimpleNamespace(
+            name="calculator",
+            arguments='{"a": 17.5, "b": 22.8}',
+        ),
+    )
+    search_mock = Mock()
+
+    search_mock.side_effect = side_effect
+    with patch.dict(tool_registry, {"calculator": search_mock}):
+        result, trace = execute_tool(tool_call, context=context)
+
+        assert search_mock.call_count == call_count
+        assert trace["attempt"] == attempt
+
+
+def test_execute_tool_timeout():
     context = AgentContext(rag_service=Mock())
     tool_call = SimpleNamespace(
         id="call_001",
@@ -221,6 +273,7 @@ def test_agent_invalid_json():
     assert messages[2]["content"] == "Invalid JSON arguments"
     assert result.answer == "Invalid JSON arguments"
     assert result.traces[0]["status"] == "failed"
+    assert result.traces[0]["attempt"] == 0
 
 
 @pytest.mark.parametrize(

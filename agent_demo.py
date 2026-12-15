@@ -107,6 +107,7 @@ def execute_tool(
         except json.JSONDecodeError:
             logger.exception("Invalid JSON arguments")
             result = "Invalid JSON arguments"
+            attempt -= 1
             break
         except ValidationError:
             logger.exception("Invalid tool arguments")
@@ -137,6 +138,7 @@ def execute_tool(
         "tool_call_id": tool_call.id,
         "status": status,
         "elapsed": elapsed,
+        "attempt": attempt + 1,
     }
     return str(result), trace
 
