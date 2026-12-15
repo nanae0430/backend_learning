@@ -29,7 +29,7 @@ def test_excute_tool_timeout():
     tool_call = SimpleNamespace(
         id="call_001",
         function=SimpleNamespace(
-            name="search_mock",
+            name="search_documents",
             arguments='{"a": 17.5, "b": 22.8}',
         ),
     )
