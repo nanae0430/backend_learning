@@ -107,12 +107,15 @@ def execute_tool(
         except json.JSONDecodeError:
             logger.exception("Invalid JSON arguments")
             result = "Invalid JSON arguments"
+            break
         except ValidationError:
             logger.exception("Invalid tool arguments")
             result = "Invalid tool arguments"
+            break
         except RuntimeError:
             logger.exception("Tool execution failed")
             result = "Tool temporarily unavailable"
+            break
         except TimeoutError:
             if attempt == max_attempts - 1:
                 logger.exception("The request timed out.")
@@ -124,6 +127,7 @@ def execute_tool(
         except Exception:
             logger.exception("Tool temporarily unavailable. Please try again later.")
             result = "Tool temporarily unavailable. Please try again later."
+            break
         finally:
             elapsed = time.perf_counter() - start
             logger.info("tool executed in %.3f seconds", elapsed)
