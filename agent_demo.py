@@ -113,16 +113,18 @@ def execute_tool(
             break
 
         except TimeoutError:
-            if attempt == max_attempts - 1:
+            if attempt < max_attempts - 1:
+                time.sleep(base_delay * 2**attempt)
+            else:
                 logger.exception("The request timed out.")
                 result = "Tool execution timed out. Please try again."
-                time.sleep(base_delay * 2**attempt)
 
         except ConnectionError:
-            if attempt == max_attempts - 1:
+            if attempt < max_attempts - 1:
+                time.sleep(base_delay * 2**attempt)
+            else:
                 logger.exception("Tool connection failed")
                 result = "Unable to connect to the service. Please try again later."
-                time.sleep(base_delay * 2**attempt)
 
         except ValidationError:
             logger.exception("Invalid tool arguments")
