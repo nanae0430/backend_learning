@@ -29,7 +29,7 @@ def test_excute_tool_timeout():
     tool_call = SimpleNamespace(
         id="call_001",
         function=SimpleNamespace(
-            name="search_documents",
+            name="calculator",
             arguments='{"a": 17.5, "b": 22.8}',
         ),
     )
@@ -40,7 +40,7 @@ def test_excute_tool_timeout():
         TimeoutError("Request timeout"),
         "40.3",
     ]
-    with patch.dict(tool_registry, {"search_documents": search_mock}):
+    with patch.dict(tool_registry, {"calculator": search_mock}):
         result, trace = execute_tool(tool_call, context=context)
 
         assert search_mock.call_count == 3
