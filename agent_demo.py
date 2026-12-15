@@ -90,12 +90,13 @@ def execute_tool(
     start = time.perf_counter()
     func_name = tool_call.function.name
     status = "failed"
+    attempts = 0
     for attempt in range(max_attempts):
         try:
             if func_name in tool_registry:
-
                 arguments = json.loads(tool_call.function.arguments)
                 valid_args = tool_schemas[func_name].model_validate(arguments)
+                attempts += 1
                 result = tool_registry[func_name](
                     **valid_args.model_dump(), context=context
                 )
@@ -103,11 +104,11 @@ def execute_tool(
 
             else:
                 result = f"Unknown tool: {func_name}"
+
             break
         except json.JSONDecodeError:
             logger.exception("Invalid JSON arguments")
             result = "Invalid JSON arguments"
-            attempt -= 1
             break
         except ValidationError:
             logger.exception("Invalid tool arguments")
@@ -138,7 +139,7 @@ def execute_tool(
         "tool_call_id": tool_call.id,
         "status": status,
         "elapsed": elapsed,
-        "attempt": attempt + 1,
+        "attempt": attempts,
     }
     return str(result), trace
 
