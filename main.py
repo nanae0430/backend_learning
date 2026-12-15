@@ -354,6 +354,7 @@ def agent_chat(
             model=http_request.app.state.llm_model,
             context=context,
             max_steps=request.max_steps,
+            max_total_tokens=request.max_total_tokens,
         )
     except APITimeoutError as exc:
         raise HTTPException(

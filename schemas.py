@@ -68,11 +68,12 @@ class AgentChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     max_steps: int = Field(default=5, ge=1, le=5)
     session_id: str = Field(min_length=1, max_length=64)
+    max_total_tokens: int | None = Field(default=None, ge=1, strict=True)
 
 
 class AgentChatResponse(BaseModel):
     answer: str
-    status: Literal["completed", "max_steps_exceeded"]
+    status: Literal["completed", "max_steps_exceeded", "token_budget_exceeded"]
     steps: int
     prompt_tokens: int
     completion_tokens: int
