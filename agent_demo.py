@@ -79,7 +79,7 @@ def serialize_messages(messages: list) -> str:
 
 
 def execute_tool(
-    tool_call, context: AgentContext, max_attempts: int = 3
+    tool_call, context: AgentContext, max_attempts: int = 3, base_delay=1
 ) -> tuple[str, dict]:
     # TODO 1: 获取工具名称
     # TODO 2: 判断工具是否存在
@@ -106,30 +106,39 @@ def execute_tool(
                 result = f"Unknown tool: {func_name}"
 
             break
+
         except json.JSONDecodeError:
             logger.exception("Invalid JSON arguments")
             result = "Invalid JSON arguments"
             break
-        except ValidationError:
-            logger.exception("Invalid tool arguments")
-            result = "Invalid tool arguments"
-            break
-        except RuntimeError:
-            logger.exception("Tool execution failed")
-            result = "Tool temporarily unavailable"
-            break
+
         except TimeoutError:
             if attempt == max_attempts - 1:
                 logger.exception("The request timed out.")
                 result = "Tool execution timed out. Please try again."
+                time.sleep(base_delay * 2**attempt)
+
         except ConnectionError:
             if attempt == max_attempts - 1:
                 logger.exception("Tool connection failed")
                 result = "Unable to connect to the service. Please try again later."
+                time.sleep(base_delay * 2**attempt)
+
+        except ValidationError:
+            logger.exception("Invalid tool arguments")
+            result = "Invalid tool arguments"
+            break
+
+        except RuntimeError:
+            logger.exception("Tool execution failed")
+            result = "Tool temporarily unavailable"
+            break
+
         except Exception:
             logger.exception("Tool temporarily unavailable. Please try again later.")
             result = "Tool temporarily unavailable. Please try again later."
             break
+
         finally:
             elapsed = time.perf_counter() - start
             logger.info("tool executed in %.3f seconds", elapsed)
