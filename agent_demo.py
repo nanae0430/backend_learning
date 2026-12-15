@@ -78,7 +78,9 @@ def serialize_messages(messages: list) -> str:
     return json.dumps(result)
 
 
-def execute_tool(tool_call, context: AgentContext) -> tuple[str, dict]:
+def execute_tool(
+    tool_call, context: AgentContext, max_attempts: int = 3
+) -> tuple[str, dict]:
     # TODO 1: 获取工具名称
     # TODO 2: 判断工具是否存在
     # TODO 3: 解析 JSON
@@ -88,35 +90,43 @@ def execute_tool(tool_call, context: AgentContext) -> tuple[str, dict]:
     start = time.perf_counter()
     func_name = tool_call.function.name
     status = "failed"
-    try:
-        if func_name in tool_registry:
+    for attempt in range(max_attempts):
+        try:
+            if func_name in tool_registry:
 
-            arguments = json.loads(tool_call.function.arguments)
-            valid_args = tool_schemas[func_name].model_validate(arguments)
-            result = tool_registry[func_name](
-                **valid_args.model_dump(), context=context
-            )
-            status = "success"
-        else:
-            result = f"Unknown tool: {func_name}"
-    except json.JSONDecodeError:
-        logger.exception("Invalid JSON arguments")
-        result = "Invalid JSON arguments"
-    except ValidationError:
-        logger.exception("Invalid tool arguments")
-        result = "Invalid tool arguments"
-    except RuntimeError:
-        logger.exception("Tool execution failed")
-        result = "Tool temporarily unavailable"
-    except TimeoutError:
-        logger.exception("Timeout")
-        result = "Timeout"
-    except Exception:
-        logger.exception("Unknown error")
-        result = "Unknown error"
-    finally:
-        elapsed = time.perf_counter() - start
-        logger.info("tool executed in %.3f seconds", elapsed)
+                arguments = json.loads(tool_call.function.arguments)
+                valid_args = tool_schemas[func_name].model_validate(arguments)
+                result = tool_registry[func_name](
+                    **valid_args.model_dump(), context=context
+                )
+                status = "success"
+
+            else:
+                result = f"Unknown tool: {func_name}"
+            break
+        except json.JSONDecodeError:
+            logger.exception("Invalid JSON arguments")
+            result = "Invalid JSON arguments"
+        except ValidationError:
+            logger.exception("Invalid tool arguments")
+            result = "Invalid tool arguments"
+        except RuntimeError:
+            logger.exception("Tool execution failed")
+            result = "Tool temporarily unavailable"
+        except TimeoutError:
+            if attempt == max_attempts - 1:
+                logger.exception("The request timed out.")
+                result = "Tool execution timed out. Please try again."
+        except ConnectionError:
+            if attempt == max_attempts - 1:
+                logger.exception("Tool connection failed")
+                result = "Unable to connect to the service. Please try again later."
+        except Exception:
+            logger.exception("Tool temporarily unavailable. Please try again later.")
+            result = "Tool temporarily unavailable. Please try again later."
+        finally:
+            elapsed = time.perf_counter() - start
+            logger.info("tool executed in %.3f seconds", elapsed)
 
     trace = {
         "tool_name": func_name,
