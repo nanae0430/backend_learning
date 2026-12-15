@@ -25,7 +25,7 @@ def test_excute_tool_error():
 
 
 @pytest.mark.parametrize(
-    "side_effect,call_count,attempt",
+    "side_effect,call_count,attempts",
     [
         [
             ["40.3"],
@@ -57,7 +57,7 @@ def test_excute_tool_error():
         ],
     ],
 )
-def test_execute_tool_attempt(side_effect, attempt, call_count):
+def test_execute_tool_attempt(side_effect, attempts, call_count):
     context = AgentContext(rag_service=Mock())
     tool_call = SimpleNamespace(
         id="call_001",
@@ -73,7 +73,7 @@ def test_execute_tool_attempt(side_effect, attempt, call_count):
         result, trace = execute_tool(tool_call, context=context)
 
         assert search_mock.call_count == call_count
-        assert trace["attempt"] == attempt
+        assert trace["attempts"] == attempts
 
 
 def test_execute_tool_timeout():
@@ -273,7 +273,7 @@ def test_agent_invalid_json():
     assert messages[2]["content"] == "Invalid JSON arguments"
     assert result.answer == "Invalid JSON arguments"
     assert result.traces[0]["status"] == "failed"
-    assert result.traces[0]["attempt"] == 0
+    assert result.traces[0]["attempts"] == 0
 
 
 @pytest.mark.parametrize(

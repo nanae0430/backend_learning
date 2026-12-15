@@ -139,7 +139,7 @@ def execute_tool(
         "tool_call_id": tool_call.id,
         "status": status,
         "elapsed": elapsed,
-        "attempt": attempts,
+        "attempts": attempts,
     }
     return str(result), trace
 
