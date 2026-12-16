@@ -1,7 +1,7 @@
 from pathlib import Path
 from openai import OpenAI
 from dotenv import dotenv_values
-import json, time, logging
+import json, time, logging, random
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
@@ -109,14 +109,16 @@ def execute_tool(
 
         except TimeoutError:
             if attempt < max_attempts - 1:
-                time.sleep(base_delay * 2**attempt)
+                delay = random.uniform(0, base_delay * 2**attempt)
+                time.sleep(delay)
             else:
                 logger.exception("The request timed out.")
                 result = "Tool execution timed out. Please try again."
 
         except ConnectionError:
             if attempt < max_attempts - 1:
-                time.sleep(base_delay * 2**attempt)
+                delay = random.uniform(0, base_delay * 2**attempt)
+                time.sleep(delay)
             else:
                 logger.exception("Tool connection failed")
                 result = "Unable to connect to the service. Please try again later."
