@@ -1,5 +1,12 @@
-import httpx, pytest
-from openai import APITimeoutError, APIConnectionError
+import main, httpx, pytest
+from openai import (
+    OpenAI,
+    APITimeoutError,
+    APIConnectionError,
+    RateLimitError,
+    AuthenticationError,
+    APIStatusError,
+)
 
 
 def test_health(client):
@@ -157,3 +164,21 @@ def test_ask_invalid_params(client, question, top_k, temperature):
     )
 
     assert response.status_code == 422
+
+
+def test_agent_chat(monkeypatch, client):
+
+    def fake_run_agent(*args, **kwargs):
+        raise APITimeoutError(
+            request=httpx.Request("POST", "https://api.deepseek.com/chat/completions")
+        )
+
+    monkeypatch.setattr(main, "run_agent", fake_run_agent)
+
+    response = client.post(
+        "/agent/chat",
+        json={"question": "Hello", "session_id": "test-session"},
+    )
+
+    assert response.status_code == 504
+    assert response.json()["detail"] == "LLM request timed out. Please try again later."
