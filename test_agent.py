@@ -69,7 +69,10 @@ def test_execute_tool_attempt(side_effect, attempts, call_count):
     search_mock = Mock()
 
     search_mock.side_effect = side_effect
-    with patch.dict(tool_registry, {"calculator": search_mock}):
+    with (
+        patch("agent_demo.time.sleep") as sleep_mock,
+        patch.dict(tool_registry, {"calculator": search_mock}),
+    ):
         result, trace = execute_tool(tool_call, context=context)
 
         assert search_mock.call_count == call_count
@@ -107,6 +110,10 @@ def test_execute_tool_timeout():
         assert sleep_mock.call_args_list == [
             call(0.3),
             call(1.2),
+        ]
+        assert random_mock.call_args_list == [
+            call(0, 1),
+            call(0, 2),
         ]
 
 

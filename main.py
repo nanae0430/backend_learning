@@ -359,7 +359,31 @@ def agent_chat(
     except APITimeoutError as exc:
         raise HTTPException(
             status_code=504,
-            detail="LLM request timed out",
+            detail="LLM request timed out. Please try again later.",
+        ) from exc
+
+    except APIConnectionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to the LLM provider.",
+        ) from exc
+
+    except RateLimitError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="LLM provider rate limit exceeded. Please try again later.",
+        ) from exc
+
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="LLM provider authentication failed. Please contact the administrator.",
+        ) from exc
+
+    except APIStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="LLM provider returned an unsuccessful response.",
         ) from exc
     elapsed = time.perf_counter() - start
     messages = trim_history(messages, max_turns=5)
