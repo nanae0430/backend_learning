@@ -166,19 +166,41 @@ def test_ask_invalid_params(client, question, top_k, temperature):
     assert response.status_code == 422
 
 
-def test_agent_chat(monkeypatch, client):
+@pytest.mark.parametrize(
+    "error_type,status_code,detail",
+    [
+        [APITimeoutError, 504, "LLM request timed out. Please try again later."],
+        [APIConnectionError, 502, "Unable to connect to the LLM provider."],
+        [
+            RateLimitError,
+            503,
+            "LLM provider rate limit exceeded. Please try again later.",
+        ],
+        [
+            AuthenticationError,
+            500,
+            "LLM provider authentication failed. Please contact the administrator.",
+        ],
+        [
+            APIStatusError,
+            502,
+            "LLM provider returned an unsuccessful response.",
+        ],
+    ],
+)
+def test_agent_chat_error(monkeypatch, client, error_type, status_code, detail):
 
     def fake_run_agent(*args, **kwargs):
-        raise APITimeoutError(
+        raise error_type(
             request=httpx.Request("POST", "https://api.deepseek.com/chat/completions")
         )
 
     monkeypatch.setattr(main, "run_agent", fake_run_agent)
-
+    monkeypatch.setattr(main, "load_session", lambda session_id: [])
     response = client.post(
         "/agent/chat",
         json={"question": "Hello", "session_id": "test-session"},
     )
 
-    assert response.status_code == 504
-    assert response.json()["detail"] == "LLM request timed out. Please try again later."
+    assert response.status_code == status_code
+    assert response.json()["detail"] == detail
