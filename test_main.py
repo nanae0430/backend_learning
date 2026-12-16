@@ -189,11 +189,34 @@ def test_ask_invalid_params(client, question, top_k, temperature):
     ],
 )
 def test_agent_chat_error(monkeypatch, client, error_type, status_code, detail):
+    def make_openai_error(error_type):
+        request = httpx.Request(
+            "POST",
+            "https://api.deepseek.com/chat/completions",
+        )
+
+        if issubclass(error_type, APIStatusError):
+            upstream_status = {
+                RateLimitError: 429,
+                AuthenticationError: 401,
+                APIStatusError: 500,
+            }[error_type]
+
+            response = httpx.Response(
+                status_code=upstream_status,
+                request=request,
+            )
+
+            return error_type(
+                "Mock API error",
+                response=response,
+                body=None,
+            )
+
+        return error_type(request=request)
 
     def fake_run_agent(*args, **kwargs):
-        raise error_type(
-            request=httpx.Request("POST", "https://api.deepseek.com/chat/completions")
-        )
+        raise make_openai_error(error_type)
 
     monkeypatch.setattr(main, "run_agent", fake_run_agent)
     monkeypatch.setattr(main, "load_session", lambda session_id: [])
