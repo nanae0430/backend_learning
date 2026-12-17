@@ -42,18 +42,22 @@ from dotenv import dotenv_values
 from RAG.pipeline.citation import validate_citations
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
+from logging.handlers import RotatingFileHandler
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
-
+file_handler = RotatingFileHandler(
+    "log/app.log", maxBytes=5 * 1024**2, backupCount=3, encoding="utf-8"
+)
 handler = logging.StreamHandler()
 handler.setFormatter(
     logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
 )
 
 logger.addHandler(handler)
+logger.addHandler(file_handler)
 logger.propagate = False
 
 
