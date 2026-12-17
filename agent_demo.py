@@ -104,7 +104,7 @@ def execute_tool(
                 delay = random.uniform(0, base_delay * 2**attempt)
                 time.sleep(delay)
             else:
-                logger.exception("The request timed out.")
+                logger.warning("The request timed out.")
                 result = "Tool execution timed out. Please try again."
 
         except ConnectionError:
@@ -112,7 +112,7 @@ def execute_tool(
                 delay = random.uniform(0, base_delay * 2**attempt)
                 time.sleep(delay)
             else:
-                logger.exception("Tool connection failed")
+                logger.warning("Tool connection failed")
                 result = "Unable to connect to the service. Please try again later."
 
         except json.JSONDecodeError:
@@ -136,7 +136,9 @@ def execute_tool(
             break
 
     elapsed = time.perf_counter() - start
-    logger.info("tool executed in %.3f seconds", elapsed)
+    logger.info(
+        f"tool executed: tool_name={func_name} status={status} attempts={attempts} elapsed={elapsed:.3f}s",
+    )
 
     trace = {
         "tool_name": func_name,
