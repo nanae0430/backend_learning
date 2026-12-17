@@ -400,11 +400,16 @@ async def get_elapsed(request, call_next):
         start = time.perf_counter()
         response = call_next(request)
 
-    except Exception:
+    except Exception as exc:
         logger.exception("Request failed")
         raise
     finally:
+        method = request.method
+        url_path = request.url.path
+        status_code = response.status_code or None
         elapsed = time.perf_counter() - start
-        logger.info("Request finished in %.3f", elapsed)
+        logger.info(
+            f"{method} {url_path} status_code={status_code} elapsed={elapsed:.3f}"
+        )
 
     return response
