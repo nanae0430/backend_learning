@@ -249,4 +249,9 @@ def test_logging(tmp_path):
 
     logger.propagate = False
     for _ in range(3):
+        logger.info("Before rollover")
         handler.doRollover()
+        logger.info("After rollover")
+    with open(tmp_path / "app.log", "r", encoding="utf-8") as f:
+
+        assert "Before rollover" in f.read()
