@@ -400,7 +400,7 @@ async def get_elapsed(request, call_next):
         start = time.perf_counter()
         response = call_next(request)
 
-    except Exception as exc:
+    except Exception:
         logger.exception("Request failed")
         raise
     finally:
