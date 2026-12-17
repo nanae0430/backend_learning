@@ -6,17 +6,9 @@ from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
 from typing import Literal
+from logging_config import logger as app_logger
 
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-
-handler = logging.StreamHandler()
-handler.setFormatter(
-    logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
-)
-
-logger.addHandler(handler)
-logger.propagate = False
+logger = app_logger.getChild("agent")
 
 
 @dataclass

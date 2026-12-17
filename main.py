@@ -43,31 +43,11 @@ from RAG.pipeline.citation import validate_citations
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
 from logging.handlers import RotatingFileHandler
+from logging_config import logger as app_logger
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-
-LOG_DIR = Path(__file__).resolve().parent / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-
-formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
-
-stream_handler = logging.StreamHandler()
-
-file_handler = RotatingFileHandler(
-    LOG_DIR / "app.log",
-    maxBytes=5 * 1024**2,
-    backupCount=3,
-    encoding="utf-8",
-)
-
-for h in (stream_handler, file_handler):
-    h.setFormatter(formatter)
-    logger.addHandler(h)
-
-logger.propagate = False
+logger = app_logger.getChild("main")
 
 
 @asynccontextmanager
