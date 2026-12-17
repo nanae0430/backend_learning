@@ -248,10 +248,21 @@ def test_logging(tmp_path):
     logger.addHandler(handler)
 
     logger.propagate = False
-    for _ in range(3):
+    try:
         logger.info("Before rollover")
         handler.doRollover()
         logger.info("After rollover")
-    with open(tmp_path / "app.log", "r", encoding="utf-8") as f:
+        log_file = tmp_path / "app.log"
+        backup_files = list(tmp_path.glob("app.log.*"))
+        assert len(backup_files) == 1
+        with open(backup_files[0], "r", encoding="utf-8") as f:
+            content = f.read()
 
-        assert "Before rollover" in f.read()
+        assert "Before rollover" in content
+        with open(log_file, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        assert "After rollover" in content
+    finally:
+        logger.removeHandler(handler)
+        handler.close()
