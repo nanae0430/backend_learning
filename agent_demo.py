@@ -116,12 +116,12 @@ def execute_tool(
                 result = "Unable to connect to the service. Please try again later."
 
         except json.JSONDecodeError:
-            logger.exception("Invalid JSON arguments")
+            logger.warning("Invalid JSON arguments")
             result = "Invalid JSON arguments"
             break
 
         except ValidationError:
-            logger.exception("Invalid tool arguments")
+            logger.warning("Invalid tool arguments")
             result = "Invalid tool arguments"
             break
 
@@ -135,9 +135,8 @@ def execute_tool(
             result = "Tool temporarily unavailable. Please try again later."
             break
 
-        finally:
-            elapsed = time.perf_counter() - start
-            logger.info("tool executed in %.3f seconds", elapsed)
+    elapsed = time.perf_counter() - start
+    logger.info("tool executed in %.3f seconds", elapsed)
 
     trace = {
         "tool_name": func_name,

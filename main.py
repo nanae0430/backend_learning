@@ -119,8 +119,6 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest, http_request: Request):
 
-    start = time.perf_counter()
-
     try:
         answer, results = http_request.app.state.rag_service.answer(
             query=request.question,
@@ -187,10 +185,6 @@ def ask(request: AskRequest, http_request: Request):
             status_code=502,
             detail="LLM provider returned an error",
         ) from exc
-
-    finally:
-        elapse = time.perf_counter() - start
-        logger.info("Request finished in %.3f seconds", elapse)
 
 
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
