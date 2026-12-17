@@ -25,7 +25,7 @@ from schemas import (
     AgentChatResponse,
 )
 from redis_demo import r, cached_search
-import asyncio, time, uuid, shutil, re, logging
+import asyncio, time, uuid, shutil, re
 from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
@@ -42,7 +42,6 @@ from dotenv import dotenv_values
 from RAG.pipeline.citation import validate_citations
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
-from logging.handlers import RotatingFileHandler
 from logging_config import logger as app_logger
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")

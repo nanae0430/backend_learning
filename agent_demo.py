@@ -1,7 +1,7 @@
 from pathlib import Path
 from openai import OpenAI
 from dotenv import dotenv_values
-import json, time, logging, random
+import json, time, random
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from rag_service import RAGService
 from dataclasses import asdict, dataclass
