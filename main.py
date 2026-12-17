@@ -48,16 +48,25 @@ index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
+LOG_DIR = Path(__file__).resolve().parent / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+
+stream_handler = logging.StreamHandler()
+
 file_handler = RotatingFileHandler(
-    "log/app.log", maxBytes=5 * 1024**2, backupCount=3, encoding="utf-8"
-)
-handler = logging.StreamHandler()
-handler.setFormatter(
-    logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+    LOG_DIR / "app.log",
+    maxBytes=5 * 1024**2,
+    backupCount=3,
+    encoding="utf-8",
 )
 
-logger.addHandler(handler)
-logger.addHandler(file_handler)
+for h in (stream_handler, file_handler):
+    h.setFormatter(formatter)
+    logger.addHandler(h)
+
 logger.propagate = False
 
 
