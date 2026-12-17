@@ -392,3 +392,19 @@ def agent_chat(
         "elapsed": elapsed,
         "traces": result.traces,
     }
+
+
+@app.middleware("http")
+async def get_elapsed(request, call_next):
+    try:
+        start = time.perf_counter()
+        response = call_next(request)
+
+    except Exception:
+        logger.exception("Request failed")
+        raise
+    finally:
+        elapsed = time.perf_counter() - start
+        logger.info("Request finished in %.3f", elapsed)
+
+    return response
