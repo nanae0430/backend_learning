@@ -1,4 +1,4 @@
-import main, httpx, pytest
+import main, httpx, pytest, logging
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -7,6 +7,7 @@ from openai import (
     AuthenticationError,
     APIStatusError,
 )
+from logging.handlers import TimedRotatingFileHandler
 
 
 def test_health(client):
@@ -227,3 +228,25 @@ def test_agent_chat_error(monkeypatch, client, error_type, status_code, detail):
 
     assert response.status_code == status_code
     assert response.json()["detail"] == detail
+
+
+def test_logging(tmp_path):
+
+    formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+
+    handler = TimedRotatingFileHandler(
+        filename=tmp_path / "app.log",
+        when="S",
+        interval=1,
+        backupCount=3,
+        encoding="utf-8",
+    )
+
+    logger = logging.getLogger(__name__)
+    logger.setLevel(logging.INFO)
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+
+    logger.propagate = False
+    for _ in range(3):
+        handler.doRollover()
