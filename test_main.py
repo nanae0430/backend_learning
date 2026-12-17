@@ -246,8 +246,10 @@ def test_logging(tmp_path):
     logger.setLevel(logging.INFO)
     handler.setFormatter(formatter)
     logger.addHandler(handler)
-
     logger.propagate = False
+
+    old_level = logger.level
+    old_propagate = logger.propagate
     try:
         logger.info("Before rollover")
         handler.doRollover()
@@ -263,6 +265,10 @@ def test_logging(tmp_path):
             content = f.read()
 
         assert "After rollover" in content
+
     finally:
+
+        logger.setLevel(old_level)
+        logger.propagate = old_propagate
         logger.removeHandler(handler)
         handler.close()
