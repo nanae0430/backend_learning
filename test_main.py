@@ -243,13 +243,14 @@ def test_logging(tmp_path):
     )
 
     logger = logging.getLogger(__name__)
+    old_level = logger.level
+    old_propagate = logger.propagate
+
     logger.setLevel(logging.INFO)
     handler.setFormatter(formatter)
     logger.addHandler(handler)
     logger.propagate = False
 
-    old_level = logger.level
-    old_propagate = logger.propagate
     try:
         logger.info("Before rollover")
         handler.doRollover()
