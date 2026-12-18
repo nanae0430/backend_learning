@@ -14,10 +14,6 @@ class RecordFilter(logging.Filter):
 
 
 class JsonFormatter(logging.Formatter):
-    def __init__(
-        self, fmt=None, datefmt=None, style="%", validate=True, *, defaults=None
-    ):
-        super().__init__(fmt, datefmt, style, validate, defaults=defaults)
 
     def format(self, record):
         data = {
@@ -27,6 +23,8 @@ class JsonFormatter(logging.Formatter):
             "request_id": record.request_id,
             "message": record.getMessage(),
         }
+        if record.exc_info:
+            data["exception"] = self.formatException(record.exc_info)
         return json.dumps(data, ensure_ascii=False)
 
 
@@ -35,9 +33,7 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("app")
 logger.setLevel(logging.DEBUG)
-formatter = logging.Formatter(
-    "%(asctime)s %(levelname)s %(request_id)s %(name)s %(message)s"
-)
+formatter = JsonFormatter()
 record_filter = RecordFilter()
 console_handler = logging.StreamHandler()
 time_rotating_handler = TimedRotatingFileHandler(

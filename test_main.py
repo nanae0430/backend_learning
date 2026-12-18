@@ -1,4 +1,4 @@
-import main, httpx, pytest, logging, asyncio
+import main, httpx, pytest, logging, asyncio, json
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -362,3 +362,16 @@ def test_request_id_concurrency(client, caplog):
     assert set(log_ids) == set(request_ids)
 
     assert all(response.status_code == 200 for response in responses)
+
+
+def test_log_exception(caplog):
+
+    logger = logging.getLogger("test_logger")
+    with caplog.at_level("INFO"):
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            logger.exception("Tool execution failed")
+    log = json.loads(caplog.records[0].getMessage())
+    assert "exception" in log
+    assert "ZeroDivisionError" in log["exception"]["exception"]
