@@ -118,45 +118,6 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, detail="Document not found")
 
 
-@app.post("/ask", response_model=AskResponse)
-def ask(request: AskRequest, http_request: Request):
-
-    answer, results = http_request.app.state.rag_service.answer(
-        query=request.question,
-        client=http_request.app.state.llm_client,
-        model=http_request.app.state.llm_model,
-        top_k=request.top_k,
-        temperature=request.temperature,
-        use_reranker=request.rerank,
-    )
-
-    citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
-    citation_ids = set(citation_ids)
-    validation = validate_citations(answer, results)
-    if citation_ids and not validation:
-        raise HTTPException(status_code=502, detail="invalid citation")
-    sources = []
-    for citation_id in sorted(citation_ids):
-        if not 1 <= citation_id <= len(results):
-            continue
-        chunk, score = results[citation_id - 1]
-        source = {
-            "citation_id": citation_id,
-            "chunk_id": chunk.chunk_id,
-            "doc_id": chunk.doc_id,
-            "text": chunk.text,
-            "score": score,
-        }
-        sources.append(source)
-
-    return {
-        "answer": answer,
-        "top_k": request.top_k,
-        "rerank": request.rerank,
-        "sources": sources,
-    }
-
-
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
 def delete_document(doc_id: int, db: Session = Depends(get_db)):
 
@@ -284,6 +245,45 @@ def get_index_task_status(task_id: str):
         raise HTTPException(404, detail="Task not found")
     # 4. 返回 task_id 和 status
     return {"task_id": task_id, "status": status}
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask(request: AskRequest, http_request: Request):
+
+    answer, results = http_request.app.state.rag_service.answer(
+        query=request.question,
+        client=http_request.app.state.llm_client,
+        model=http_request.app.state.llm_model,
+        top_k=request.top_k,
+        temperature=request.temperature,
+        use_reranker=request.rerank,
+    )
+
+    citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
+    citation_ids = set(citation_ids)
+    validation = validate_citations(answer, results)
+    if citation_ids and not validation:
+        raise HTTPException(status_code=502, detail="invalid citation")
+    sources = []
+    for citation_id in sorted(citation_ids):
+        if not 1 <= citation_id <= len(results):
+            continue
+        chunk, score = results[citation_id - 1]
+        source = {
+            "citation_id": citation_id,
+            "chunk_id": chunk.chunk_id,
+            "doc_id": chunk.doc_id,
+            "text": chunk.text,
+            "score": score,
+        }
+        sources.append(source)
+
+    return {
+        "answer": answer,
+        "top_k": request.top_k,
+        "rerank": request.rerank,
+        "sources": sources,
+    }
 
 
 @app.post("/agent/chat", response_model=AgentChatResponse)
