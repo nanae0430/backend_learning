@@ -1,13 +1,27 @@
 import logging
 from logging.handlers import TimedRotatingFileHandler, RotatingFileHandler
 from pathlib import Path
+from request_context import get_request_id
+
+
+class RecordFilter(logging.Filter):
+    def __init__(self, name=""):
+        super().__init__(name)
+
+    def filter(self, record):
+        record.request_id = get_request_id()
+        return super().filter(record)
+
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("app")
 logger.setLevel(logging.DEBUG)
-formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+formatter = logging.Formatter(
+    "%(asctime)s %(levelname)s %(request_id)s %(name)s %(message)s"
+)
+record_filter = RecordFilter()
 console_handler = logging.StreamHandler()
 time_rotating_handler = TimedRotatingFileHandler(
     LOG_DIR / "app.log",
@@ -27,6 +41,8 @@ console_handler.setLevel(logging.INFO)
 time_rotating_handler.setLevel(logging.DEBUG)
 rotating_handler.setLevel(logging.ERROR)
 for h in (console_handler, time_rotating_handler, rotating_handler):
+    h.addFilter(record_filter)
     h.setFormatter(formatter)
+
     logger.addHandler(h)
 logger.propagate = False
