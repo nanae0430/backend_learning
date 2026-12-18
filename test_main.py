@@ -8,6 +8,7 @@ from openai import (
     APIStatusError,
 )
 from logging.handlers import TimedRotatingFileHandler
+from logging_config import JsonFormatter
 
 
 def test_health(client):
@@ -372,6 +373,46 @@ def test_log_exception(caplog):
             1 / 0
         except ZeroDivisionError:
             logger.exception("Tool execution failed")
-    log = json.loads(caplog.records[0].getMessage())
-    assert "exception" in log
-    assert "ZeroDivisionError" in log["exception"]["exception"]
+    record = next(r for r in caplog.records if r.name == "test_logger")
+
+    formatter = JsonFormatter()
+    log = json.loads(formatter.format(record))
+
+    assert log["message"] == "Tool execution failed"
+    assert "ZeroDivisionError" in log["exception"]
+
+
+def test_json_file(tmp_path):
+    formatter = JsonFormatter()
+    handler = logging.FileHandler(
+        filename=tmp_path / "app.log",
+        encoding="utf-8",
+    )
+
+    logger = logging.getLogger(__name__)
+    old_level = logger.level
+    old_propagate = logger.propagate
+
+    logger.setLevel(logging.INFO)
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+    logger.propagate = False
+
+    try:
+        logger.info("This is a test log.")
+        log_file = tmp_path / "app.log"
+        backup_files = list(tmp_path.glob("app.log.*"))
+        assert len(backup_files) == 1
+        with open(backup_files[0], "r", encoding="utf-8") as f:
+            log = json.loads(f)
+        assert log["level"] == "INFO"
+        assert log["message"] == "This is a test log."
+        assert log["name"] == __name__
+        assert log["request_id"] == "-"
+
+    finally:
+
+        logger.setLevel(old_level)
+        logger.propagate = old_propagate
+        logger.removeHandler(handler)
+        handler.close()

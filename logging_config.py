@@ -20,7 +20,7 @@ class JsonFormatter(logging.Formatter):
             "timestamp": record.created,
             "level": record.levelname,
             "logger": record.name,
-            "request_id": record.request_id,
+            "request_id": getattr(record, "request_id", "-"),
             "message": record.getMessage(),
         }
         if record.exc_info:
