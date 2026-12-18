@@ -273,3 +273,18 @@ def test_logging(tmp_path):
         logger.propagate = old_propagate
         logger.removeHandler(handler)
         handler.close()
+
+
+def test_logger(caplog):
+    logger = logging.Logger("test_logger")
+
+    with caplog.at_level("WARNING"):
+        logger.debug("test_debug")
+        logger.info("test_info")
+        logger.warning("test_warning")
+        logger.error("test_error")
+    assert len(caplog.records) == 2
+    assert "test_debug" not in caplog.text
+    assert "test_info" not in caplog.text
+    assert "test_warning" in caplog.text
+    assert "test_error" in caplog.text

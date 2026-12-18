@@ -137,7 +137,7 @@ def execute_tool(
 
     elapsed = time.perf_counter() - start
     logger.info(
-        f"tool executed: tool_name={func_name} status={status} attempts={attempts} elapsed={elapsed:.3f}s",
+        f"tool call finished: tool_name={func_name} status={status} attempts={attempts} elapsed={elapsed:.3f}s",
     )
 
     trace = {
