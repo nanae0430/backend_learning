@@ -43,6 +43,7 @@ from RAG.pipeline.citation import validate_citations
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
+from request_context import get_request_id, request_id
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -391,9 +392,12 @@ def agent_chat(
 @app.middleware("http")
 async def get_elapsed(request, call_next):
     response = None
+    token = request_id.set(uuid.uuid4().hex)
+    request.state.request_id = get_request_id()
     start = time.perf_counter()
     try:
         response = await call_next(request)
+        response.headers["X-Request-ID"] = get_request_id()
 
     except Exception:
         logger.exception("Request failed")
@@ -406,5 +410,5 @@ async def get_elapsed(request, call_next):
         logger.info(
             f"{method} {url_path} status_code={status_code} elapsed={elapsed:.3f}"
         )
-
+        request_id.reset(token)
     return response

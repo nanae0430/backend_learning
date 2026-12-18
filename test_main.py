@@ -291,3 +291,21 @@ def test_logger(caplog):
     assert caplog.records[1].levelname == "ERROR"
     assert caplog.records[1].getMessage() == "test_error"
     assert caplog.records[1].name == "test_logger"
+
+
+def test_request_id(client):
+    response1 = client.get("/health")
+    response2 = client.get("/health")
+
+    assert "X-Request-ID" in response1.headers
+    assert "X-Request-ID" in response2.headers
+    assert response1.headers["X-Request-ID"] is not None
+    assert response2.headers["X-Request-ID"] is not None
+    assert response1.headers["X-Request-ID"] != response2.headers["X-Request-ID"]
+    for request_id in (
+        response1.headers["X-Request-ID"],
+        response2.headers["X-Request-ID"],
+    ):
+        assert len(request_id) == 32
+
+        assert all(char in "0123456789abcdef" for char in request_id)
