@@ -157,13 +157,6 @@ def ask(request: AskRequest, http_request: Request):
             "sources": sources,
         }
 
-    except APITimeoutError as exc:
-        logger.exception("LLM request timed out")
-        raise HTTPException(
-            status_code=504,
-            detail="LLM request timed out",
-        ) from exc
-
     except APIConnectionError as exc:
         raise HTTPException(
             status_code=502,
@@ -344,11 +337,6 @@ def agent_chat(
             max_steps=request.max_steps,
             max_total_tokens=request.max_total_tokens,
         )
-    except APITimeoutError as exc:
-        raise HTTPException(
-            status_code=504,
-            detail="LLM request timed out. Please try again later.",
-        ) from exc
 
     except APIConnectionError as exc:
         raise HTTPException(
