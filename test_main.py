@@ -319,7 +319,7 @@ def test_request_id_log(client, caplog):
         request_records = [
             record
             for record in caplog.records
-            if record.name == "app.main" and "/health" in record.getMessage()
+            if record.name == "app.main" and getattr(record, "path", None) == "/health"
         ]
 
         assert len(request_records) == 1
@@ -349,7 +349,7 @@ def test_request_id_concurrency(client, caplog):
     request_records = [
         record
         for record in caplog.records
-        if record.name == "app.main" and "/delay" in record.getMessage()
+        if record.name == "app.main" and getattr(record, "path", None) == "/delay"
     ]
     # 下面写你的断言
     request_ids = [response.headers.get("X-Request-ID") for response in responses]
@@ -415,3 +415,24 @@ def test_json_file(tmp_path):
         logger.propagate = old_propagate
         logger.removeHandler(handler)
         handler.close()
+
+
+def test_request_log_fields(client, caplog):
+    try:
+        with caplog.at_level("INFO"):
+            response = client.get("/health")
+        request_records = [
+            record
+            for record in caplog.records
+            if record.name == "app.main" and getattr(record, "path", None) == "/health"
+        ]
+
+        assert len(request_records) == 1
+        record = request_records[0]
+        assert record.method == "GET"
+        assert record.path == "/health"
+        assert record.status_code == 200
+        assert record.elapsed >= 0
+        assert record.request_id == response.headers["X-Request-ID"]
+    finally:
+        pass
