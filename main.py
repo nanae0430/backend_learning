@@ -338,7 +338,8 @@ def agent_chat(
             max_steps=request.max_steps,
             max_total_tokens=request.max_total_tokens,
         )
-
+    except APITimeoutError:
+        raise
     except APIConnectionError as exc:
         raise HTTPException(
             status_code=502,

@@ -171,7 +171,7 @@ def test_ask_invalid_params(client, question, top_k, temperature):
 @pytest.mark.parametrize(
     "error_type,status_code,detail",
     [
-        [APITimeoutError, 504, "LLM request timed out. Please try again later."],
+        [APITimeoutError, 504, "LLM request timed out"],
         [APIConnectionError, 502, "Unable to connect to the LLM provider."],
         [
             RateLimitError,
