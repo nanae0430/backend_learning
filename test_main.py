@@ -8,6 +8,7 @@ from openai import (
     APIStatusError,
 )
 from logging.handlers import TimedRotatingFileHandler
+from main import app_logger
 
 
 def test_health(client):
@@ -309,3 +310,20 @@ def test_request_id(client):
         assert len(request_id) == 32
 
         assert all(char in "0123456789abcdef" for char in request_id)
+
+
+def test_request_id_log(client, caplog):
+    try:
+        old_propagate = app_logger.propagate
+        app_logger.propagate = True
+        with caplog.at_level("INFO"):
+            response = client.get("/health")
+        request_records = [
+            record
+            for record in caplog.records
+            if record.name == "app.main" and "/health" in record.getMessage()
+        ]
+        assert len(request_records) == 1
+        assert request_records[0].request_id == response.headers["X-Request-ID"]
+    finally:
+        app_logger.propagate = old_propagate
