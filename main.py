@@ -8,6 +8,7 @@ from fastapi import (
     File,
     Depends,
 )
+from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -418,3 +419,11 @@ async def get_elapsed(request, call_next):
         )
         request_id.reset(token)
     return response
+
+
+@app.exception_handler(APITimeoutError)
+async def handle_timeout(request: Request, exc: APITimeoutError):
+
+    logger.exception("LLM request timed out")
+
+    return JSONResponse(status_code=504, content={"detail": "LLM request timed out"})
