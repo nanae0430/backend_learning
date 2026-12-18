@@ -352,7 +352,13 @@ def test_request_id_concurrency(client, caplog):
     ]
     # 下面写你的断言
     request_ids = [response.headers.get("X-Request-ID") for response in responses]
-    assert len(request_records) == 2
-    assert all(record.request_id in request_ids for record in request_records)
-    assert len(request_ids) == len(set(request_ids))
+
+    log_ids = [record.request_id for record in request_records]
+
+    assert all(request_ids)
+    assert len(set(request_ids)) == 2
+
+    assert len(set(log_ids)) == 2
+    assert set(log_ids) == set(request_ids)
+
     assert all(response.status_code == 200 for response in responses)
