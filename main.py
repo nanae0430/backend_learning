@@ -156,7 +156,8 @@ def ask(request: AskRequest, http_request: Request):
             "rerank": request.rerank,
             "sources": sources,
         }
-
+    except APITimeoutError:
+        raise
     except APIConnectionError as exc:
         raise HTTPException(
             status_code=502,
