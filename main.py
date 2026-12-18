@@ -121,51 +121,40 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest, http_request: Request):
 
-    try:
-        answer, results = http_request.app.state.rag_service.answer(
-            query=request.question,
-            client=http_request.app.state.llm_client,
-            model=http_request.app.state.llm_model,
-            top_k=request.top_k,
-            temperature=request.temperature,
-            use_reranker=request.rerank,
-        )
+    answer, results = http_request.app.state.rag_service.answer(
+        query=request.question,
+        client=http_request.app.state.llm_client,
+        model=http_request.app.state.llm_model,
+        top_k=request.top_k,
+        temperature=request.temperature,
+        use_reranker=request.rerank,
+    )
 
-        citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
-        citation_ids = set(citation_ids)
-        validation = validate_citations(answer, results)
-        if citation_ids and not validation:
-            raise HTTPException(status_code=502, detail="invalid citation")
-        sources = []
-        for citation_id in sorted(citation_ids):
-            if not 1 <= citation_id <= len(results):
-                continue
-            chunk, score = results[citation_id - 1]
-            source = {
-                "citation_id": citation_id,
-                "chunk_id": chunk.chunk_id,
-                "doc_id": chunk.doc_id,
-                "text": chunk.text,
-                "score": score,
-            }
-            sources.append(source)
-
-        return {
-            "answer": answer,
-            "top_k": request.top_k,
-            "rerank": request.rerank,
-            "sources": sources,
+    citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
+    citation_ids = set(citation_ids)
+    validation = validate_citations(answer, results)
+    if citation_ids and not validation:
+        raise HTTPException(status_code=502, detail="invalid citation")
+    sources = []
+    for citation_id in sorted(citation_ids):
+        if not 1 <= citation_id <= len(results):
+            continue
+        chunk, score = results[citation_id - 1]
+        source = {
+            "citation_id": citation_id,
+            "chunk_id": chunk.chunk_id,
+            "doc_id": chunk.doc_id,
+            "text": chunk.text,
+            "score": score,
         }
-    except APITimeoutError:
-        raise
-    except APIConnectionError:
-        raise
-    except RateLimitError:
-        raise
-    except AuthenticationError:
-        raise
-    except APIStatusError:
-        raise
+        sources.append(source)
+
+    return {
+        "answer": answer,
+        "top_k": request.top_k,
+        "rerank": request.rerank,
+        "sources": sources,
+    }
 
 
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
@@ -314,28 +303,15 @@ def agent_chat(
     # TODO 4：调用 run_agent()
     # 传入 client、model、context、max_steps
     start = time.perf_counter()
-    try:
-        result = run_agent(
-            messages=messages,
-            client=http_request.app.state.llm_client,
-            model=http_request.app.state.llm_model,
-            context=context,
-            max_steps=request.max_steps,
-            max_total_tokens=request.max_total_tokens,
-        )
-    except APITimeoutError:
-        raise
-    except APIConnectionError:
-        raise
+    result = run_agent(
+        messages=messages,
+        client=http_request.app.state.llm_client,
+        model=http_request.app.state.llm_model,
+        context=context,
+        max_steps=request.max_steps,
+        max_total_tokens=request.max_total_tokens,
+    )
 
-    except RateLimitError:
-        raise
-
-    except AuthenticationError:
-        raise
-
-    except APIStatusError:
-        raise
     elapsed = time.perf_counter() - start
     messages = trim_history(messages, max_turns=5)
     save_session(request.session_id, messages)
@@ -393,7 +369,7 @@ async def handle_timeout(request: Request, exc: APITimeoutError):
 
 
 @app.exception_handler(APIConnectionError)
-async def handle_timeout(request: Request, exc: APIConnectionError):
+async def handle_connection(request: Request, exc: APIConnectionError):
 
     logger.exception("Unable to connect to the LLM provider.")
 
@@ -403,7 +379,7 @@ async def handle_timeout(request: Request, exc: APIConnectionError):
 
 
 @app.exception_handler(RateLimitError)
-async def handle_timeout(request: Request, exc: RateLimitError):
+async def handle_ratelimit(request: Request, exc: RateLimitError):
 
     logger.exception("LLM provider rate limit exceeded. Please try again later.")
 
@@ -414,7 +390,7 @@ async def handle_timeout(request: Request, exc: RateLimitError):
 
 
 @app.exception_handler(AuthenticationError)
-async def handle_timeout(request: Request, exc: AuthenticationError):
+async def handle_authentication(request: Request, exc: AuthenticationError):
 
     logger.exception(
         "LLM provider authentication failed. Please contact the administrator."
@@ -429,7 +405,7 @@ async def handle_timeout(request: Request, exc: AuthenticationError):
 
 
 @app.exception_handler(APIStatusError)
-async def handle_timeout(request: Request, exc: APIStatusError):
+async def handle_status(request: Request, exc: APIStatusError):
 
     logger.exception("LLM provider returned an unsuccessful response.")
 
