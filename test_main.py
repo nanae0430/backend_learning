@@ -283,8 +283,11 @@ def test_logger(caplog):
         logger.info("test_info")
         logger.warning("test_warning")
         logger.error("test_error")
+
     assert len(caplog.records) == 2
-    assert "test_debug" not in caplog.text
-    assert "test_info" not in caplog.text
-    assert "test_warning" in caplog.text
-    assert "test_error" in caplog.text
+    assert caplog.records[0].levelname == "WARNING"
+    assert caplog.records[0].getMessage() == "test_warning"
+    assert caplog.records[0].name == "test_logger"
+    assert caplog.records[1].levelname == "ERROR"
+    assert caplog.records[1].getMessage() == "test_error"
+    assert caplog.records[1].name == "test_logger"
