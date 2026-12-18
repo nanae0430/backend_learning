@@ -1,4 +1,4 @@
-import main, httpx, pytest, logging
+import main, httpx, pytest, logging, asyncio
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -8,7 +8,6 @@ from openai import (
     APIStatusError,
 )
 from logging.handlers import TimedRotatingFileHandler
-from main import app_logger
 
 
 def test_health(client):
@@ -326,3 +325,37 @@ def test_request_id_log(client, caplog):
         assert request_records[0].request_id == response.headers["X-Request-ID"]
     finally:
         pass
+
+
+def test_request_id_concurrency(client, caplog):
+
+    async def send_requests():
+        transport = httpx.ASGITransport(app=client.app)
+
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://testserver"
+        ) as async_client:
+
+            responses = await asyncio.gather(
+                async_client.get("/delay"),
+                async_client.get("/delay"),
+            )
+
+            return responses
+
+    with caplog.at_level("INFO"):
+        responses = asyncio.run(send_requests())
+    request_records = [
+        record
+        for record in caplog.records
+        if record.name == "app.main" and "/delay" in record.getMessage()
+    ]
+    # 下面写你的断言
+    request_id_1 = responses[0].headers["X-Request-ID"]
+    request_id_2 = responses[1].headers["X-Request-ID"]
+
+    assert len(request_records) == 2
+    assert all(
+        record.request_id in (request_id_1, request_id_2) for record in request_records
+    )
+    assert request_id_1 != request_id_2
