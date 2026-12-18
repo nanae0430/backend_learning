@@ -408,7 +408,13 @@ async def get_elapsed(request, call_next):
         status_code = response.status_code if response is not None else None
         elapsed = time.perf_counter() - start
         logger.info(
-            f"{method} {url_path} status_code={status_code} elapsed={elapsed:.3f}"
+            "Request Completed",
+            extra={
+                "method": method,
+                "path": url_path,
+                "status_code": status_code,
+                "elapsed": elapsed,
+            },
         )
         request_id.reset(token)
     return response

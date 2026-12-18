@@ -2,6 +2,7 @@ import logging, json
 from logging.handlers import TimedRotatingFileHandler, RotatingFileHandler
 from pathlib import Path
 from request_context import get_request_id
+from datetime import datetime, timezone, timedelta
 
 
 class RecordFilter(logging.Filter):
@@ -17,12 +18,17 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record):
         data = {
-            "timestamp": record.created,
+            "timestamp": datetime.fromtimestamp(
+                record.created, tz=timezone(timedelta(hours=8))
+            ).isoformat(timespec="milliseconds"),
             "level": record.levelname,
             "logger": record.name,
             "request_id": getattr(record, "request_id", "-"),
             "message": record.getMessage(),
         }
+        for attr in ["method", "path", "status_code", "elapsed"]:
+            if hasattr(record, attr):
+                data[attr] = getattr(record, attr, None)
         if record.exc_info:
             data["exception"] = self.formatException(record.exc_info)
         return json.dumps(data, ensure_ascii=False)
