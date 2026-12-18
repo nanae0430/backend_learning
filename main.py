@@ -332,20 +332,24 @@ def agent_chat(
 @app.middleware("http")
 async def get_elapsed(request, call_next):
     response = None
+    status_code = None
     token = request_id.set(uuid.uuid4().hex)
     request.state.request_id = get_request_id()
     start = time.perf_counter()
+
     try:
         response = await call_next(request)
         response.headers["X-Request-ID"] = get_request_id()
 
     except Exception:
         logger.exception("Request failed")
+        status_code = 500
         raise
     finally:
         method = request.method
         url_path = request.url.path
-        status_code = response.status_code if response is not None else None
+        if response is not None:
+            status_code = response.status_code
         elapsed = time.perf_counter() - start
         logger.info(
             "Request Completed",
