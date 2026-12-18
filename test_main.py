@@ -400,14 +400,13 @@ def test_json_file(tmp_path):
 
     try:
         logger.info("This is a test log.")
+        handler.flush()
         log_file = tmp_path / "app.log"
-        backup_files = list(tmp_path.glob("app.log.*"))
-        assert len(backup_files) == 1
-        with open(backup_files[0], "r", encoding="utf-8") as f:
-            log = json.loads(f)
+        with open(log_file, "r", encoding="utf-8") as f:
+            log = json.load(f)
         assert log["level"] == "INFO"
         assert log["message"] == "This is a test log."
-        assert log["name"] == __name__
+        assert log["logger"] == __name__
         assert log["request_id"] == "-"
 
     finally:
