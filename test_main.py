@@ -351,11 +351,8 @@ def test_request_id_concurrency(client, caplog):
         if record.name == "app.main" and "/delay" in record.getMessage()
     ]
     # 下面写你的断言
-    request_id_1 = responses[0].headers["X-Request-ID"]
-    request_id_2 = responses[1].headers["X-Request-ID"]
-
+    request_ids = [response.headers.get("X-Request-ID") for response in responses]
     assert len(request_records) == 2
-    assert all(
-        record.request_id in (request_id_1, request_id_2) for record in request_records
-    )
-    assert request_id_1 != request_id_2
+    assert all(record.request_id in request_ids for record in request_records)
+    assert len(request_ids) == len(set(request_ids))
+    assert all(response.status_code == 200 for response in responses)
