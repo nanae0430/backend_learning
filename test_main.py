@@ -444,8 +444,15 @@ def test_global_timeout_handler(client):
             request=httpx.Request("GET", "http://testserver/test-timeout")
         )
 
-    client.app.add_api_route("/test-timeout", test_timeout_endpoint, methods=["GET"])
-    response = client.get("/test-timeout")
+    original_routes = list(client.app.router.routes)
+    try:
 
-    assert response.status_code == 504
-    assert response.json()["detail"] == "LLM request timed out"
+        client.app.add_api_route(
+            "/test-timeout", test_timeout_endpoint, methods=["GET"]
+        )
+        response = client.get("/test-timeout")
+
+        assert response.status_code == 504
+        assert response.json()["detail"] == "LLM request timed out"
+    finally:
+        client.app.router.routes = original_routes
