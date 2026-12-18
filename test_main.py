@@ -276,7 +276,7 @@ def test_logging(tmp_path):
 
 
 def test_logger(caplog):
-    logger = logging.Logger("test_logger")
+    logger = logging.getLogger("test_logger")
 
     with caplog.at_level("WARNING"):
         logger.debug("test_debug")
