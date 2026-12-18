@@ -1,4 +1,4 @@
-import logging
+import logging, json
 from logging.handlers import TimedRotatingFileHandler, RotatingFileHandler
 from pathlib import Path
 from request_context import get_request_id
@@ -11,6 +11,23 @@ class RecordFilter(logging.Filter):
     def filter(self, record):
         record.request_id = get_request_id()
         return super().filter(record)
+
+
+class JsonFormatter(logging.Formatter):
+    def __init__(
+        self, fmt=None, datefmt=None, style="%", validate=True, *, defaults=None
+    ):
+        super().__init__(fmt, datefmt, style, validate, defaults=defaults)
+
+    def format(self, record):
+        data = {
+            "timestamp": record.created,
+            "level": record.levelname,
+            "logger": record.name,
+            "request_id": record.request_id,
+            "message": record.getMessage(),
+        }
+        return json.dumps(data, ensure_ascii=False)
 
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
