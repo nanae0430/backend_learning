@@ -158,29 +158,14 @@ def ask(request: AskRequest, http_request: Request):
         }
     except APITimeoutError:
         raise
-    except APIConnectionError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Unable to connect to LLM provider",
-        ) from exc
-
-    except RateLimitError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="LLM provider rate limit exceeded",
-        ) from exc
-
-    except AuthenticationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="LLM authentication failed",
-        ) from exc
-
-    except APIStatusError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="LLM provider returned an error",
-        ) from exc
+    except APIConnectionError:
+        raise
+    except RateLimitError:
+        raise
+    except AuthenticationError:
+        raise
+    except APIStatusError:
+        raise
 
 
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
@@ -340,29 +325,17 @@ def agent_chat(
         )
     except APITimeoutError:
         raise
-    except APIConnectionError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Unable to connect to the LLM provider.",
-        ) from exc
+    except APIConnectionError:
+        raise
 
-    except RateLimitError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="LLM provider rate limit exceeded. Please try again later.",
-        ) from exc
+    except RateLimitError:
+        raise
 
-    except AuthenticationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="LLM provider authentication failed. Please contact the administrator.",
-        ) from exc
+    except AuthenticationError:
+        raise
 
-    except APIStatusError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="LLM provider returned an unsuccessful response.",
-        ) from exc
+    except APIStatusError:
+        raise
     elapsed = time.perf_counter() - start
     messages = trim_history(messages, max_turns=5)
     save_session(request.session_id, messages)
@@ -417,3 +390,50 @@ async def handle_timeout(request: Request, exc: APITimeoutError):
     logger.exception("LLM request timed out")
 
     return JSONResponse(status_code=504, content={"detail": "LLM request timed out"})
+
+
+@app.exception_handler(APIConnectionError)
+async def handle_timeout(request: Request, exc: APIConnectionError):
+
+    logger.exception("Unable to connect to the LLM provider.")
+
+    return JSONResponse(
+        status_code=502, content={"detail": "Unable to connect to the LLM provider."}
+    )
+
+
+@app.exception_handler(RateLimitError)
+async def handle_timeout(request: Request, exc: RateLimitError):
+
+    logger.exception("LLM provider rate limit exceeded. Please try again later.")
+
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "LLM provider rate limit exceeded. Please try again later."},
+    )
+
+
+@app.exception_handler(AuthenticationError)
+async def handle_timeout(request: Request, exc: AuthenticationError):
+
+    logger.exception(
+        "LLM provider authentication failed. Please contact the administrator."
+    )
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "LLM provider authentication failed. Please contact the administrator."
+        },
+    )
+
+
+@app.exception_handler(APIStatusError)
+async def handle_timeout(request: Request, exc: APIStatusError):
+
+    logger.exception("LLM provider returned an unsuccessful response.")
+
+    return JSONResponse(
+        status_code=502,
+        content={"detail": "LLM provider returned an unsuccessful response."},
+    )

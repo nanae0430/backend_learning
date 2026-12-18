@@ -140,7 +140,7 @@ def test_ask_connection_error(client, monkeypatch):
     )
 
     assert response.status_code == 502
-    assert response.json()["detail"] == "Unable to connect to LLM provider"
+    assert response.json()["detail"] == "Unable to connect to the LLM provider."
 
 
 @pytest.mark.parametrize(
