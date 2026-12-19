@@ -177,7 +177,7 @@ def blocking_work():
 
 @app.get("/delay/offload")
 async def delay_offload():
-    return asyncio.to_thread(blocking_work)
+    return await asyncio.to_thread(blocking_work)
 
 
 @app.get("/delay/blocking")

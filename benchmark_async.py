@@ -14,6 +14,8 @@ async def delay_5(path: str):
             client.get(path),
             client.get(path),
         )
+    for response in results:
+        response.raise_for_status()
     return time.perf_counter() - start
 
 
