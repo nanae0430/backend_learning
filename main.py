@@ -170,6 +170,18 @@ def update_document(
     return document
 
 
+@app.get("/delay/blocking")
+async def delay():
+    time.sleep(2)
+    return {"message": "done"}
+
+
+@app.get("/delay/thread")
+def delay():
+    time.sleep(2)
+    return {"message": "done"}
+
+
 @app.get("/delay")
 async def delay():
     await asyncio.sleep(2)
