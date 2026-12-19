@@ -100,12 +100,18 @@ def health():
 
 @app.get("/search", response_model=SearchResponse)
 def search(query: str, request: Request, top_k: int = 5):
+    version = r.get("rag:index_version") or "0"
+    key = f"search:{version}:{top_k}:{query}"
+    value = r.get(key)
+    if value is not None:
+        return json.loads(value)
     results = request.app.state.rag_service.search(query, top_k)
     results = [
         {"chunk": asdict(chunk), "score": float(score)} for chunk, score in results
     ]
-
-    return {"query": query, "top_k": top_k, "results": results}
+    response = {"query": query, "top_k": top_k, "results": results}
+    r.set(key, json.dumps(response, ensure_ascii=False), ex=60)
+    return response
 
 
 @app.get("/documents/{doc_id}", response_model=DocumentResponse)
