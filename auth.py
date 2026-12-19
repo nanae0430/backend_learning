@@ -3,6 +3,8 @@ import secrets, jwt
 from datetime import datetime, timedelta, timezone
 from dotenv import dotenv_values
 from pathlib import Path
+from jwt import InvalidTokenError
+from fastapi import HTTPException
 
 config = dotenv_values(Path(__file__).resolve().parent / ".env")
 secret_key = config.get("JWT_SECRET_KEY")
@@ -30,9 +32,17 @@ def create_access_token(user_id: int) -> str:
     now = datetime.now(tz=timezone(timedelta(hours=8)))
     expire_at = now + timedelta(minutes=30)
     payload = {"sub": str(user_id), "exp": expire_at}
-    token = jwt.encode(
-        payload,
-        secret_key,
-        algorithm="HS256",
-    )
+    token = jwt.encode(payload, secret_key, algorithm="HS256")
     return token
+
+
+def decode_access_token(token: str) -> int:
+    try:
+        payload = jwt.decode(token, secret_key, algorithms=["HS256"])
+        user_id = int(payload["sub"])
+    except InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token",
+        )
+    return user_id
