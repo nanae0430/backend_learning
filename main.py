@@ -126,7 +126,7 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
 
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
 def delete_document(doc_id: int, db: Session = Depends(get_db)):
-
+    key = f"document:{doc_id}"
     document = db.get(Document, doc_id)
 
     if document is None:
@@ -134,6 +134,7 @@ def delete_document(doc_id: int, db: Session = Depends(get_db)):
 
     db.delete(document)
     db.commit()
+    r.delete(key)
 
     return Response(status_code=204)
 
@@ -157,12 +158,14 @@ def update_document(
     doc_id: int, request: DocumentUpdate, db: Session = Depends(get_db)
 ):
     document = db.get(Document, doc_id)
+    key = f"document:{doc_id}"
 
     if document is None:
         raise HTTPException(404, detail="Document not found")
 
     document.title = request.title
     db.commit()
+    r.delete(key)
     db.refresh(document)
     return document
 
