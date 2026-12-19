@@ -282,14 +282,13 @@ def get_index_task_status(task_id: str):
 async def ask(request: AskRequest, http_request: Request):
 
     answer, results = await asyncio.to_thread(
-        http_request.app.state.rag_service.answer(
-            query=request.question,
-            client=http_request.app.state.llm_client,
-            model=http_request.app.state.llm_model,
-            top_k=request.top_k,
-            temperature=request.temperature,
-            use_reranker=request.rerank,
-        )
+        http_request.app.state.rag_service.answer,
+        query=request.question,
+        client=http_request.app.state.llm_client,
+        model=http_request.app.state.llm_model,
+        top_k=request.top_k,
+        temperature=request.temperature,
+        use_reranker=request.rerank,
     )
 
     citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
