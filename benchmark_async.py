@@ -18,5 +18,5 @@ async def delay_5(path: str):
 
 
 if __name__ == "__main__":
-    for path in ["/delay", "/delay/blocking", "/delay/thread"]:
+    for path in ["/delay", "/delay/blocking", "/delay/thread", "/delay/offload"]:
         print(path, "\t", asyncio.run(delay_5(path)))
