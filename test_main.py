@@ -484,4 +484,4 @@ def test_ask_rate_limit(client, monkeypatch):
     )
     assert response.status_code == 429
     assert response.json()["detail"] == "Too many requests"
-    assert client.app.state.rag_service.call_count == 0
+    assert client.app.state.rag_service.answer.assert_not_called()
