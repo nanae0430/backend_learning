@@ -7,6 +7,8 @@ from pathlib import Path
 config = dotenv_values(Path(__file__).resolve().parent / ".env")
 secret_key = config.get("JWT_SECRET_KEY")
 passwordhash = PasswordHash.recommended()
+if secret_key is None:
+    raise KeyError("JWT_SECRET_KEY not in .env")
 
 
 def hash_password(password: str) -> str:
@@ -27,7 +29,7 @@ def test_password():
 def create_access_token(user_id: int) -> str:
     now = datetime.now(tz=timezone(timedelta(hours=8)))
     expire_at = now + timedelta(minutes=30)
-    payload = {"user_id": str(user_id), "exp": expire_at}
+    payload = {"sub": str(user_id), "exp": expire_at}
     token = jwt.encode(
         payload,
         secret_key,
