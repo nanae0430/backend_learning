@@ -26,7 +26,7 @@ from schemas import (
     AgentChatResponse,
 )
 from redis_demo import r, cached_search
-import asyncio, time, uuid, shutil, re
+import asyncio, time, uuid, shutil, re, json
 from pathlib import Path
 from rag_service import RAGService
 from dataclasses import asdict
@@ -110,9 +110,15 @@ def search(query: str, request: Request, top_k: int = 5):
 
 @app.get("/documents/{doc_id}", response_model=DocumentResponse)
 def get_document(doc_id: int, db: Session = Depends(get_db)):
+    key = f"document:{doc_id}"
+    value = r.get(key)
+    if value is not None:
+        return json.loads(value)
+
     document = db.get(Document, doc_id)
 
     if document is not None:
+        r.set(key, document, ex=60)
         return document
     else:
         raise HTTPException(404, detail="Document not found")
