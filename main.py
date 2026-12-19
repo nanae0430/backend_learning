@@ -118,7 +118,7 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
     document = db.get(Document, doc_id)
 
     if document is not None:
-        r.set(key, json.dumps(document), ex=60)
+        r.set(key, DocumentResponse.model_validate(document).model_dump_json(), ex=60)
         return document
     else:
         raise HTTPException(404, detail="Document not found")
