@@ -45,6 +45,7 @@ from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
+from rate_limit import check_rate_limit
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -286,7 +287,10 @@ def get_index_task_status(task_id: str):
 
 @app.post("/ask", response_model=AskResponse)
 async def ask(request: AskRequest, http_request: Request):
-
+    await asyncio.to_thread(
+        check_rate_limit,
+        client_id=http_request.client.host if http_request.client is not None else None,
+    )
     answer, results = await asyncio.to_thread(
         http_request.app.state.rag_service.answer,
         query=request.question,
