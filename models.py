@@ -11,6 +11,8 @@ class User(Base):
 
     username: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
 
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
 
 class Document(Base):
     __tablename__ = "documents"
