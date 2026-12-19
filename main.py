@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
-from models import Document
+from models import Document, User
 from schemas import (
     DocumentResponse,
     AskResponse,
@@ -24,6 +24,8 @@ from schemas import (
     SourceResponse,
     AgentChatRequest,
     AgentChatResponse,
+    RegisterRequest,
+    RegisterResponse,
 )
 from redis_demo import r, cached_search
 import asyncio, time, uuid, shutil, re, json
@@ -46,6 +48,7 @@ from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
+from auth import hash_password, verify_password
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -462,3 +465,24 @@ async def handle_status(request: Request, exc: APIStatusError):
         status_code=502,
         content={"detail": "LLM provider returned an unsuccessful response."},
     )
+
+
+@app.post(
+    "/auth/register",
+    response_model=RegisterResponse,
+    status_code=201,
+)
+def register(
+    request: RegisterRequest,
+    db: Session = Depends(get_db),
+):
+    hashed_password = hash_password(request.password)
+    user = User({"username": request.username, "password_hash": hashed_password})
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="User already existed")
+    db.refresh(user)
+    return {"id": user.id, "username": user.username}
