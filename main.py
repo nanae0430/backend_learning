@@ -477,7 +477,7 @@ def register(
     db: Session = Depends(get_db),
 ):
     hashed_password = hash_password(request.password)
-    user = User({"username": request.username, "password_hash": hashed_password})
+    user = User(username=request.username, password_hash=hashed_password)
     db.add(user)
     try:
         db.commit()
