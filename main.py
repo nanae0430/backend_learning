@@ -10,6 +10,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
@@ -26,6 +27,7 @@ from schemas import (
     AgentChatResponse,
     RegisterRequest,
     RegisterResponse,
+    LoginRequest,
 )
 from redis_demo import r, cached_search
 import asyncio, time, uuid, shutil, re, json
@@ -486,3 +488,14 @@ def register(
         raise HTTPException(status_code=409, detail="User already existed")
     db.refresh(user)
     return user
+
+
+@app.post("/auth/login")
+def login(
+    request: LoginRequest,
+    db: Session = Depends(get_db),
+):
+    user = db.scalar(select(User).where(User.username == request.username))
+    if user is None or not verify_password(request.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Username or Password mistake")
+    return {"message": "Login successful"}
