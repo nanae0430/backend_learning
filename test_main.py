@@ -1,4 +1,4 @@
-import main, httpx, pytest, logging, asyncio, json
+import main, httpx, pytest, logging, asyncio, json, time
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -485,3 +485,40 @@ def test_ask_rate_limit(client, monkeypatch):
     assert response.status_code == 429
     assert response.json()["detail"] == "Too many requests"
     client.app.state.rag_service.answer.assert_not_called()
+
+
+async def test_ask_semaphore(client, monkeypatch):
+    def fake_answer(**kwargs):
+        time.sleep(0.2)
+        return "No relevant information found.", []
+
+    def fake_check_rate_limit(**kwargs):
+        return None
+
+    monkeypatch.setattr(
+        main,
+        "check_rate_limit",
+        fake_check_rate_limit,
+    )
+    monkeypatch.setattr(
+        client.app.state.rag_service,
+        "answer",
+        fake_answer,
+    )
+    client.app.state.rag_service = Mock()
+    start = time.perf_counter()
+    async with httpx.AsyncClient(
+        base_url="http://127.0.0.1:8000",
+        timeout=20.0,
+    ) as client:
+        results = await asyncio.gather(
+            client.post("ask"),
+            client.post("ask"),
+            client.post("ask"),
+            client.post("ask"),
+            client.post("ask"),
+            client.post("ask"),
+        )
+    for response in results:
+        response.raise_for_status()
+    elapsed = time.perf_counter() - start
