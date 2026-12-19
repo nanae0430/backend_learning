@@ -40,9 +40,8 @@ def decode_access_token(token: str) -> int:
     try:
         payload = jwt.decode(token, secret_key, algorithms=["HS256"])
         user_id = int(payload["sub"])
-    except InvalidTokenError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token",
-        )
+        if user_id <= 0:
+            raise HTTPException(status_code=401, detail="Invalid user ID")
+    except (InvalidTokenError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired token") from exc
     return user_id
