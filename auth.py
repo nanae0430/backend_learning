@@ -14,5 +14,5 @@ def verify_password(password: str, hashed_password: str) -> bool:
 def test_password():
     hashed = hash_password("password123")
 
-    verify_password("password123", hashed) == True
-    verify_password("wrongpassword", hashed) == False
+    assert verify_password("password123", hashed)
+    assert not verify_password("wrongpassword", hashed)
