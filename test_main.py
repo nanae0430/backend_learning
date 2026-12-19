@@ -11,6 +11,8 @@ from logging.handlers import TimedRotatingFileHandler
 from logging_config import JsonFormatter
 from fastapi import HTTPException
 from unittest.mock import Mock
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 
 def test_health(client):
@@ -487,38 +489,46 @@ def test_ask_rate_limit(client, monkeypatch):
     client.app.state.rag_service.answer.assert_not_called()
 
 
-async def test_ask_semaphore(client, monkeypatch):
-    def fake_answer(**kwargs):
-        time.sleep(0.2)
-        return "No relevant information found.", []
+def test_ask_semaphore(client, monkeypatch):
+    active = 0
+    max_active = 0
+    lock = Lock()
 
-    def fake_check_rate_limit(**kwargs):
-        return None
+    def fake_answer(**kwargs):
+        nonlocal active, max_active
+
+        with lock:
+            active += 1
+            max_active = max(max_active, active)
+
+        try:
+            time.sleep(0.2)
+            return "No relevant information found.", []
+        finally:
+            with lock:
+                active -= 1
 
     monkeypatch.setattr(
         main,
         "check_rate_limit",
-        fake_check_rate_limit,
+        lambda **kwargs: None,
     )
+
     monkeypatch.setattr(
         client.app.state.rag_service,
         "answer",
         fake_answer,
     )
-    client.app.state.rag_service = Mock()
-    start = time.perf_counter()
-    async with httpx.AsyncClient(
-        base_url="http://127.0.0.1:8000",
-        timeout=20.0,
-    ) as client:
-        results = await asyncio.gather(
-            client.post("ask"),
-            client.post("ask"),
-            client.post("ask"),
-            client.post("ask"),
-            client.post("ask"),
-            client.post("ask"),
+
+    payload = {"question": "test semaphore"}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        responses = list(
+            pool.map(
+                lambda _: client.post("/ask", json=payload),
+                range(6),
+            )
         )
-    for response in results:
-        response.raise_for_status()
-    elapsed = time.perf_counter() - start
+
+    assert all(r.status_code == 200 for r in responses)
+    assert max_active == 3
