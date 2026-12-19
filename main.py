@@ -485,4 +485,4 @@ def register(
         db.rollback()
         raise HTTPException(status_code=409, detail="User already existed")
     db.refresh(user)
-    return {"id": user.id, "username": user.username}
+    return user
