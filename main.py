@@ -289,7 +289,9 @@ def get_index_task_status(task_id: str):
 async def ask(request: AskRequest, http_request: Request):
     await asyncio.to_thread(
         check_rate_limit,
-        client_id=http_request.client.host if http_request.client is not None else None,
+        client_id=(
+            http_request.client.host if http_request.client is not None else "Unknown"
+        ),
     )
     answer, results = await asyncio.to_thread(
         http_request.app.state.rag_service.answer,

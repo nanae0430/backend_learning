@@ -9,6 +9,8 @@ from openai import (
 )
 from logging.handlers import TimedRotatingFileHandler
 from logging_config import JsonFormatter
+from fastapi import HTTPException
+from unittest.mock import Mock
 
 
 def test_health(client):
@@ -456,3 +458,30 @@ def test_global_timeout_handler(client):
         assert response.json()["detail"] == "LLM request timed out"
     finally:
         client.app.router.routes = original_routes
+
+
+def test_ask_rate_limit(client, monkeypatch):
+    def fake_check_rate_limit(client_id):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests",
+        )
+
+    monkeypatch.setattr(
+        main,
+        "check_rate_limit",
+        fake_check_rate_limit,
+    )
+    client.app.state.rag_service = Mock()
+    response = client.post(
+        "/ask",
+        json={
+            "question": "test_ask_rate_limit",
+            "top_k": 3,
+            "rerank": False,
+            "temperature": 0.7,
+        },
+    )
+    assert response.status_code == 429
+    assert response.json()["detail"] == "Too many requests"
+    assert client.app.state.rag_service.call_count == 0
