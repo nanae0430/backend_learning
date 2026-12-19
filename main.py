@@ -50,8 +50,15 @@ from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
-from auth import hash_password, verify_password, create_access_token
+from auth import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    decode_access_token,
+)
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
+security = HTTPBearer()
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 logger = app_logger.getChild("main")
@@ -500,3 +507,22 @@ def login(
         raise HTTPException(status_code=401, detail="Username or Password mistake")
     token = create_access_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
+) -> User:
+    token = credentials.credentials
+    user_id = decode_access_token(token)
+    user = db.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid user ID")
+
+    return user
+
+
+@app.get("/auth/me", response_model=RegisterResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
