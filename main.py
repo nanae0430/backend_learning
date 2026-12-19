@@ -77,7 +77,7 @@ async def lifespan(app: FastAPI):
     # app.state.llm_model = ...
     app.state.llm_client = client
     app.state.llm_model = model
-
+    app.state.rag_semaphore = asyncio.Semaphore(3)
     yield
 
     app.state.llm_client.close()
@@ -293,15 +293,16 @@ async def ask(request: AskRequest, http_request: Request):
             http_request.client.host if http_request.client is not None else "Unknown"
         ),
     )
-    answer, results = await asyncio.to_thread(
-        http_request.app.state.rag_service.answer,
-        query=request.question,
-        client=http_request.app.state.llm_client,
-        model=http_request.app.state.llm_model,
-        top_k=request.top_k,
-        temperature=request.temperature,
-        use_reranker=request.rerank,
-    )
+    async with http_request.app.state.rag_semaphore:
+        answer, results = await asyncio.to_thread(
+            http_request.app.state.rag_service.answer,
+            query=request.question,
+            client=http_request.app.state.llm_client,
+            model=http_request.app.state.llm_model,
+            top_k=request.top_k,
+            temperature=request.temperature,
+            use_reranker=request.rerank,
+        )
 
     citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
     citation_ids = set(citation_ids)
