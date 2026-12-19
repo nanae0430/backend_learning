@@ -50,7 +50,7 @@ from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
-from auth import hash_password, verify_password
+from auth import hash_password, verify_password, create_access_token
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -498,4 +498,5 @@ def login(
     user = db.scalar(select(User).where(User.username == request.username))
     if user is None or not verify_password(request.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Username or Password mistake")
-    return {"message": "Login successful"}
+    token = create_access_token(user.id)
+    return {"access_token": token, "token_type": "bearer"}

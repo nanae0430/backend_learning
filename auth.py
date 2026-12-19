@@ -1,5 +1,11 @@
 from pwdlib import PasswordHash
+import secrets, jwt
+from datetime import datetime, timedelta, timezone
+from dotenv import dotenv_values
+from pathlib import Path
 
+config = dotenv_values(Path(__file__).resolve().parent / ".env")
+secret_key = config.get("JWT_SECRET_KEY")
 passwordhash = PasswordHash.recommended()
 
 
@@ -16,3 +22,15 @@ def test_password():
 
     assert verify_password("password123", hashed)
     assert not verify_password("wrongpassword", hashed)
+
+
+def create_access_token(user_id: int) -> str:
+    now = datetime.now(tz=timezone(timedelta(hours=8)))
+    expire_at = now + timedelta(minutes=30)
+    payload = {"user_id": str(user_id), "exp": expire_at}
+    token = jwt.encode(
+        payload,
+        secret_key,
+        algorithm="HS256",
+    )
+    return token
