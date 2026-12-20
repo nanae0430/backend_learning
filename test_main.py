@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from unittest.mock import Mock
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
+import routers.rag as rag_router_module
 
 
 def test_health(client):
@@ -470,7 +471,7 @@ def test_ask_rate_limit(client, monkeypatch):
         )
 
     monkeypatch.setattr(
-        main,
+        rag_router_module,
         "check_rate_limit",
         fake_check_rate_limit,
     )
@@ -509,7 +510,7 @@ def test_ask_semaphore(client, monkeypatch):
                 active -= 1
 
     monkeypatch.setattr(
-        main,
+        rag_router_module,
         "check_rate_limit",
         lambda **kwargs: None,
     )
