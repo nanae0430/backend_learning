@@ -22,7 +22,6 @@ class DocumentResponse(BaseModel):
 
 
 class DocumentCreate(BaseModel):
-    user_id: int
     title: str = Field(min_length=1, max_length=200)
 
 

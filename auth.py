@@ -42,6 +42,6 @@ def decode_access_token(token: str) -> int:
         user_id = int(payload["sub"])
         if user_id <= 0:
             raise HTTPException(status_code=401, detail="Invalid user ID")
-    except (InvalidTokenError, ValueError, TypeError) as exc:
+    except (InvalidTokenError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=401, detail="Invalid or expired token") from exc
     return user_id

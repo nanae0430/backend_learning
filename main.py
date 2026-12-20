@@ -111,6 +111,25 @@ def health():
     return {"status": "ok"}
 
 
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
+) -> User:
+    token = credentials.credentials
+    user_id = decode_access_token(token)
+    user = db.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid user ID")
+
+    return user
+
+
+@app.get("/auth/me", response_model=RegisterResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
 @app.get("/search", response_model=SearchResponse)
 def search(query: str, request: Request, top_k: int = 5):
     version = r.get("rag:index_version") or "0"
@@ -128,13 +147,24 @@ def search(query: str, request: Request, top_k: int = 5):
 
 
 @app.get("/documents/{doc_id}", response_model=DocumentResponse)
-def get_document(doc_id: int, db: Session = Depends(get_db)):
+def get_document(
+    doc_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     key = f"document:{doc_id}"
     value = r.get(key)
     if value is not None:
-        return json.loads(value)
+        cached = json.loads(value)
+        if cached["user_id"] != current_user.id:
+            raise HTTPException(404, detail="Document not found")
+        return cached
 
-    document = db.get(Document, doc_id)
+    document = db.scalar(
+        select(Document).where(
+            Document.id == doc_id, Document.user_id == current_user.id
+        )
+    )
 
     if document is not None:
         r.set(key, DocumentResponse.model_validate(document).model_dump_json(), ex=60)
@@ -144,10 +174,17 @@ def get_document(doc_id: int, db: Session = Depends(get_db)):
 
 
 @app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
-def delete_document(doc_id: int, db: Session = Depends(get_db)):
+def delete_document(
+    doc_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     key = f"document:{doc_id}"
-    document = db.get(Document, doc_id)
-
+    document = db.scalar(
+        select(Document).where(
+            Document.id == doc_id, Document.user_id == current_user.id
+        )
+    )
     if document is None:
         raise HTTPException(404, detail="Document not found")
 
@@ -159,9 +196,13 @@ def delete_document(doc_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/documents", response_model=DocumentResponse, status_code=201)
-def add_document(request: DocumentCreate, db: Session = Depends(get_db)):
+def add_document(
+    request: DocumentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
 
-    document = Document(**request.model_dump())
+    document = Document(title=request.title, user_id=current_user.id)
     db.add(document)
     try:
         db.commit()
@@ -174,9 +215,16 @@ def add_document(request: DocumentCreate, db: Session = Depends(get_db)):
 
 @app.patch("/documents/{doc_id}", response_model=DocumentResponse)
 def update_document(
-    doc_id: int, request: DocumentUpdate, db: Session = Depends(get_db)
+    doc_id: int,
+    request: DocumentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    document = db.get(Document, doc_id)
+    document = db.scalar(
+        select(Document).where(
+            Document.id == doc_id, Document.user_id == current_user.id
+        )
+    )
     key = f"document:{doc_id}"
 
     if document is None:
@@ -507,22 +555,3 @@ def login(
         raise HTTPException(status_code=401, detail="Username or Password mistake")
     token = create_access_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
-
-
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: Session = Depends(get_db),
-) -> User:
-    token = credentials.credentials
-    user_id = decode_access_token(token)
-    user = db.get(User, user_id)
-
-    if user is None:
-        raise HTTPException(status_code=401, detail="Invalid user ID")
-
-    return user
-
-
-@app.get("/auth/me", response_model=RegisterResponse)
-def get_me(current_user: User = Depends(get_current_user)):
-    return current_user
