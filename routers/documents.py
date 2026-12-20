@@ -1,15 +1,16 @@
-import json
-from fastapi import APIRouter, HTTPException, Depends, Response
+from fastapi import APIRouter, Depends, Response
 from schemas import DocumentResponse, DocumentCreate, DocumentUpdate
-from models import User, Document
-from redis_demo import r
-from sqlalchemy import select
+from models import User
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
 from database import get_db
 from routers.auth import get_current_user
-from services.document_service import update_document_title
+from services.document_service import (
+    update_document_title,
+    get_document_title,
+    delete_document_,
+    add_document_,
+)
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -20,25 +21,7 @@ def get_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    key = f"document:{doc_id}"
-    value = r.get(key)
-    if value is not None:
-        cached = json.loads(value)
-        if cached["user_id"] != current_user.id:
-            raise HTTPException(404, detail="Document not found")
-        return cached
-
-    document = db.scalar(
-        select(Document).where(
-            Document.id == doc_id, Document.user_id == current_user.id
-        )
-    )
-
-    if document is not None:
-        r.set(key, DocumentResponse.model_validate(document).model_dump_json(), ex=60)
-        return document
-    else:
-        raise HTTPException(404, detail="Document not found")
+    return get_document_title(db=db, doc_id=doc_id, user_id=current_user.id)
 
 
 @router.delete("/{doc_id}", status_code=204, response_class=Response)
@@ -47,20 +30,7 @@ def delete_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    key = f"document:{doc_id}"
-    document = db.scalar(
-        select(Document).where(
-            Document.id == doc_id, Document.user_id == current_user.id
-        )
-    )
-    if document is None:
-        raise HTTPException(404, detail="Document not found")
-
-    db.delete(document)
-    db.commit()
-    r.delete(key)
-
-    return Response(status_code=204)
+    return delete_document_(db=db, doc_id=doc_id, user_id=current_user.id)
 
 
 @router.post("", response_model=DocumentResponse, status_code=201)
@@ -69,16 +39,7 @@ def add_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-
-    document = Document(title=request.title, user_id=current_user.id)
-    db.add(document)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=400, detail="Database constraint violation")
-    db.refresh(document)
-    return document
+    return add_document_(request=request, db=db, user_id=current_user.id)
 
 
 @router.patch("/{doc_id}", response_model=DocumentResponse)
