@@ -11,18 +11,14 @@ from contextlib import asynccontextmanager
 from sqlalchemy import select
 from database import get_db
 from schemas import (
-    AskResponse,
-    AskRequest,
-    SearchResponse,
     SourceResponse,
     AgentChatRequest,
     AgentChatResponse,
 )
 from redis_demo import r, cached_search
-import asyncio, time, uuid, shutil, re, json
+import asyncio, time, uuid, shutil
 from pathlib import Path
 from rag_service import RAGService
-from dataclasses import asdict
 from index_tasks import rebuild_index_task
 from openai import (
     OpenAI,
@@ -33,7 +29,6 @@ from openai import (
     APIStatusError,
 )
 from dotenv import dotenv_values
-from RAG.pipeline.citation import validate_citations
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
@@ -41,6 +36,7 @@ from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
 from routers.auth import router as auth_router
 from routers.documents import router as documents_router
+from routers.rag import router as rag_router
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -84,6 +80,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(documents_router)
+app.include_router(rag_router)
+
 documents = {
     123: {"title": "Transformer"},
     456: {"title": "RAG"},
@@ -93,22 +91,6 @@ documents = {
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-
-@app.get("/search", response_model=SearchResponse)
-def search(query: str, request: Request, top_k: int = 5):
-    version = r.get("rag:index_version") or "0"
-    key = f"search:{version}:{top_k}:{query}"
-    value = r.get(key)
-    if value is not None:
-        return json.loads(value)
-    results = request.app.state.rag_service.search(query, top_k)
-    results = [
-        {"chunk": asdict(chunk), "score": float(score)} for chunk, score in results
-    ]
-    response = {"query": query, "top_k": top_k, "results": results}
-    r.set(key, json.dumps(response, ensure_ascii=False), ex=60)
-    return response
 
 
 def blocking_work():
@@ -217,52 +199,6 @@ def get_index_task_status(task_id: str):
         raise HTTPException(404, detail="Task not found")
     # 4. 返回 task_id 和 status
     return {"task_id": task_id, "status": status}
-
-
-@app.post("/ask", response_model=AskResponse)
-async def ask(request: AskRequest, http_request: Request):
-    await asyncio.to_thread(
-        check_rate_limit,
-        client_id=(
-            http_request.client.host if http_request.client is not None else "Unknown"
-        ),
-    )
-    async with http_request.app.state.rag_semaphore:
-        answer, results = await asyncio.to_thread(
-            http_request.app.state.rag_service.answer,
-            query=request.question,
-            client=http_request.app.state.llm_client,
-            model=http_request.app.state.llm_model,
-            top_k=request.top_k,
-            temperature=request.temperature,
-            use_reranker=request.rerank,
-        )
-
-    citation_ids = [int(x) for x in re.findall(r"\[(\d+)\]", answer)]
-    citation_ids = set(citation_ids)
-    validation = validate_citations(answer, results)
-    if citation_ids and not validation:
-        raise HTTPException(status_code=502, detail="invalid citation")
-    sources = []
-    for citation_id in sorted(citation_ids):
-        if not 1 <= citation_id <= len(results):
-            continue
-        chunk, score = results[citation_id - 1]
-        source = {
-            "citation_id": citation_id,
-            "chunk_id": chunk.chunk_id,
-            "doc_id": chunk.doc_id,
-            "text": chunk.text,
-            "score": score,
-        }
-        sources.append(source)
-
-    return {
-        "answer": answer,
-        "top_k": request.top_k,
-        "rerank": request.rerank,
-        "sources": sources,
-    }
 
 
 @app.post("/agent/chat", response_model=AgentChatResponse)
