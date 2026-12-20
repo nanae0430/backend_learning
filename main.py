@@ -26,7 +26,6 @@ from openai import (
     AuthenticationError,
     APIStatusError,
 )
-from dotenv import dotenv_values
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
@@ -34,6 +33,10 @@ from request_context import get_request_id, request_id
 from routers.auth import router as auth_router
 from routers.documents import router as documents_router
 from routers.rag import router as rag_router
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -49,11 +52,9 @@ async def lifespan(app: FastAPI):
         index_dir=Path(active_dir) if active_dir else index_dir
     )
 
-    config = dotenv_values(Path(__file__).resolve().parent / ".env")
-    # 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
-    api_key = config.get("DEEPSEEK_API_KEY")
-    base_url = config.get("DEEPSEEK_BASE_URL")
-    model = config.get("DEEPSEEK_MODEL") or "deepseek-flash"
+    api_key = os.getenv("DEEPSEEK_API_KEY")
+    base_url = os.getenv("DEEPSEEK_BASE_URL")
+    model = os.getenv("DEEPSEEK_MODEL") or "deepseek-flash"
     # 初始化 OpenAI Client
     # 如果 API Key 不存在，抛出 ValueError
     if not api_key:

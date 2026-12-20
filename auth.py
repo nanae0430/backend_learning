@@ -5,9 +5,13 @@ from dotenv import dotenv_values
 from pathlib import Path
 from jwt import InvalidTokenError
 from fastapi import HTTPException
+import os
+from dotenv import load_dotenv
 
-config = dotenv_values(Path(__file__).resolve().parent / ".env")
-secret_key = config.get("JWT_SECRET_KEY")
+load_dotenv()
+
+secret_key = os.getenv("JWT_SECRET_KEY")
+
 passwordhash = PasswordHash.recommended()
 if secret_key is None:
     raise KeyError("JWT_SECRET_KEY not in .env")
