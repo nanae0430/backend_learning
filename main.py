@@ -8,8 +8,6 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-from sqlalchemy import select
-from database import get_db
 from schemas import (
     SourceResponse,
     AgentChatRequest,
@@ -33,7 +31,6 @@ from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
-from rate_limit import check_rate_limit
 from routers.auth import router as auth_router
 from routers.documents import router as documents_router
 from routers.rag import router as rag_router
