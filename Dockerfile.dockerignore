@@ -1,0 +1,25 @@
+
+# 默认忽略其他项目文件
+*
+
+# 保留后端项目
+!backend_learning/
+!backend_learning/**
+
+# 保留 RAG 所需的源码
+!llm/
+!llm/RAG/
+!llm/RAG/__init__.py
+!llm/RAG/rag.py
+!llm/RAG/pipeline/
+!llm/RAG/pipeline/**
+
+# 排除敏感文件和运行数据
+**/.env
+**/.env.*
+**/__pycache__/
+**/*.pyc
+**/indexes/
+**/uploads/
+**/logs/
+**/.git/
