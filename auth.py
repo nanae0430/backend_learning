@@ -1,5 +1,5 @@
 from pwdlib import PasswordHash
-import secrets, jwt
+import jwt
 from datetime import datetime, timedelta, timezone
 from dotenv import dotenv_values
 from pathlib import Path
