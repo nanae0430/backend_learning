@@ -25,9 +25,6 @@ from schemas import (
     SourceResponse,
     AgentChatRequest,
     AgentChatResponse,
-    RegisterRequest,
-    RegisterResponse,
-    LoginRequest,
 )
 from redis_demo import r, cached_search
 import asyncio, time, uuid, shutil, re, json
@@ -50,13 +47,9 @@ from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
-from auth import (
-    hash_password,
-    verify_password,
-    create_access_token,
-    decode_access_token,
-)
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from fastapi.security import HTTPBearer
+from routers.auth import router as auth_router
 
 security = HTTPBearer()
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
@@ -99,7 +92,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-
+app.include_router(auth_router)
 documents = {
     123: {"title": "Transformer"},
     456: {"title": "RAG"},
@@ -109,25 +102,6 @@ documents = {
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: Session = Depends(get_db),
-) -> User:
-    token = credentials.credentials
-    user_id = decode_access_token(token)
-    user = db.get(User, user_id)
-
-    if user is None:
-        raise HTTPException(status_code=401, detail="Invalid user ID")
-
-    return user
-
-
-@app.get("/auth/me", response_model=RegisterResponse)
-def get_me(current_user: User = Depends(get_current_user)):
-    return current_user
 
 
 @app.get("/search", response_model=SearchResponse)
@@ -522,36 +496,3 @@ async def handle_status(request: Request, exc: APIStatusError):
         status_code=502,
         content={"detail": "LLM provider returned an unsuccessful response."},
     )
-
-
-@app.post(
-    "/auth/register",
-    response_model=RegisterResponse,
-    status_code=201,
-)
-def register(
-    request: RegisterRequest,
-    db: Session = Depends(get_db),
-):
-    hashed_password = hash_password(request.password)
-    user = User(username=request.username, password_hash=hashed_password)
-    db.add(user)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="User already existed")
-    db.refresh(user)
-    return user
-
-
-@app.post("/auth/login")
-def login(
-    request: LoginRequest,
-    db: Session = Depends(get_db),
-):
-    user = db.scalar(select(User).where(User.username == request.username))
-    if user is None or not verify_password(request.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Username or Password mistake")
-    token = create_access_token(user.id)
-    return {"access_token": token, "token_type": "bearer"}
