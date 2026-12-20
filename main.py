@@ -1,26 +1,18 @@
 from fastapi import (
     FastAPI,
     HTTPException,
-    Response,
     UploadFile,
     BackgroundTasks,
     Request,
     File,
-    Depends,
 )
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from sqlalchemy import select
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 from database import get_db
-from models import Document, User
 from schemas import (
-    DocumentResponse,
     AskResponse,
     AskRequest,
-    DocumentCreate,
-    DocumentUpdate,
     SearchResponse,
     SourceResponse,
     AgentChatRequest,
@@ -47,8 +39,8 @@ from agent_session import save_session, load_session, trim_history
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
-
-from routers.auth import router as auth_router, get_current_user
+from routers.auth import router as auth_router
+from routers.documents import router as documents_router
 
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
@@ -91,6 +83,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(documents_router)
 documents = {
     123: {"title": "Transformer"},
     456: {"title": "RAG"},
@@ -116,97 +109,6 @@ def search(query: str, request: Request, top_k: int = 5):
     response = {"query": query, "top_k": top_k, "results": results}
     r.set(key, json.dumps(response, ensure_ascii=False), ex=60)
     return response
-
-
-@app.get("/documents/{doc_id}", response_model=DocumentResponse)
-def get_document(
-    doc_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    key = f"document:{doc_id}"
-    value = r.get(key)
-    if value is not None:
-        cached = json.loads(value)
-        if cached["user_id"] != current_user.id:
-            raise HTTPException(404, detail="Document not found")
-        return cached
-
-    document = db.scalar(
-        select(Document).where(
-            Document.id == doc_id, Document.user_id == current_user.id
-        )
-    )
-
-    if document is not None:
-        r.set(key, DocumentResponse.model_validate(document).model_dump_json(), ex=60)
-        return document
-    else:
-        raise HTTPException(404, detail="Document not found")
-
-
-@app.delete("/documents/{doc_id}", status_code=204, response_class=Response)
-def delete_document(
-    doc_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    key = f"document:{doc_id}"
-    document = db.scalar(
-        select(Document).where(
-            Document.id == doc_id, Document.user_id == current_user.id
-        )
-    )
-    if document is None:
-        raise HTTPException(404, detail="Document not found")
-
-    db.delete(document)
-    db.commit()
-    r.delete(key)
-
-    return Response(status_code=204)
-
-
-@app.post("/documents", response_model=DocumentResponse, status_code=201)
-def add_document(
-    request: DocumentCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-
-    document = Document(title=request.title, user_id=current_user.id)
-    db.add(document)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=400, detail="Database constraint violation")
-    db.refresh(document)
-    return document
-
-
-@app.patch("/documents/{doc_id}", response_model=DocumentResponse)
-def update_document(
-    doc_id: int,
-    request: DocumentUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    document = db.scalar(
-        select(Document).where(
-            Document.id == doc_id, Document.user_id == current_user.id
-        )
-    )
-    key = f"document:{doc_id}"
-
-    if document is None:
-        raise HTTPException(404, detail="Document not found")
-
-    document.title = request.title
-    db.commit()
-    r.delete(key)
-    db.refresh(document)
-    return document
 
 
 def blocking_work():

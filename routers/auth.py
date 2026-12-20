@@ -64,6 +64,6 @@ def get_current_user(
     return user
 
 
-@router.get("/auth/me", response_model=RegisterResponse)
+@router.get("/me", response_model=RegisterResponse)
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
