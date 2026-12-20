@@ -1,7 +1,7 @@
 import json
-from fastapi import APIRouter, HTTPException, Depends, Response
-from schemas import DocumentResponse, DocumentCreate, DocumentUpdate
-from models import User, Document
+from fastapi import HTTPException
+from schemas import DocumentResponse
+from models import Document
 from redis_demo import r
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,7 +19,7 @@ def get_document_title(
         cached = json.loads(value)
         if cached["user_id"] != user_id:
             raise HTTPException(404, detail="Document not found")
-        return cached
+        return Document(**cached)
 
     document = db.scalar(
         select(Document).where(Document.id == doc_id, Document.user_id == user_id)
@@ -69,16 +69,10 @@ def delete_document_(
     db.commit()
     r.delete(key)
 
-    return Response(status_code=204)
 
+def add_document_(db: Session, user_id: int, title: str) -> Document:
 
-def add_document_(
-    request: DocumentCreate,
-    db: Session,
-    user_id: int,
-):
-
-    document = Document(title=request.title, user_id=user_id)
+    document = Document(title=title, user_id=user_id)
     db.add(document)
     try:
         db.commit()

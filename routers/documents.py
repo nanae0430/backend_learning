@@ -30,7 +30,8 @@ def delete_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return delete_document_(db=db, doc_id=doc_id, user_id=current_user.id)
+    delete_document_(db=db, doc_id=doc_id, user_id=current_user.id)
+    return Response(status_code=204)
 
 
 @router.post("", response_model=DocumentResponse, status_code=201)
@@ -39,7 +40,7 @@ def add_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return add_document_(request=request, db=db, user_id=current_user.id)
+    return add_document_(db=db, user_id=current_user.id, title=request.title)
 
 
 @router.patch("/{doc_id}", response_model=DocumentResponse)
