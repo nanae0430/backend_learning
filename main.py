@@ -47,6 +47,8 @@ logger = app_logger.getChild("main")
 async def lifespan(app: FastAPI):
 
     active_dir = r.get("rag:active_index_dir")
+    if active_dir:
+        active_dir = active_dir.replace("\\", "/")
 
     app.state.rag_service = RAGService(
         index_dir=Path(active_dir) if active_dir else index_dir

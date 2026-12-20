@@ -15,7 +15,7 @@ def rebuild_index_task(task_id, source_dir, target_dir, rag_service: RAGService)
         build_index(source_dir, target_dir, rag_service.embedding_model)
         rag_service.reload_index(target_dir)
         # TODO 3：设置 SUCCESS 状态
-        r.set("rag:active_index_dir", str(target_dir))
+        r.set("rag:active_index_dir", target_dir.as_posix())
         r.incr("rag:index_version")
         r.set(key, "SUCCESS", ex=3600)
 
