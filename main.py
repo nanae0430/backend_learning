@@ -35,7 +35,7 @@ from routers.auth import router as auth_router
 from routers.documents import router as documents_router
 from routers.rag import router as rag_router
 
-index_dir = r.get("rag:active_index_dir") or Path(
+index_dir = Path(r.get("rag:active_index_dir")) or Path(
     "indexes/20e988a3a5664a3ca8bd4d05e40e357c"
 )
 

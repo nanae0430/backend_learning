@@ -17,7 +17,7 @@ def rebuild_index_task(task_id, source_dir, target_dir, rag_service: RAGService)
         # TODO 3：设置 SUCCESS 状态
         r.incr("rag:index_version")
         r.set(key, "SUCCESS", ex=3600)
-        r.set("rag:active_index_dir", target_dir)
+        r.set("rag:active_index_dir", str(target_dir))
 
     except Exception:
         # TODO 4：设置 FAILED 状态
