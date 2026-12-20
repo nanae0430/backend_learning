@@ -12,14 +12,14 @@ def get_document_title(
     db: Session,
     doc_id: int,
     user_id: int,
-) -> Document:
+) -> DocumentResponse:
     key = f"document:{doc_id}"
     value = r.get(key)
     if value is not None:
         cached = json.loads(value)
         if cached["user_id"] != user_id:
             raise HTTPException(404, detail="Document not found")
-        return Document(**cached)
+        return DocumentResponse.model_validate(cached)
 
     document = db.scalar(
         select(Document).where(Document.id == doc_id, Document.user_id == user_id)
@@ -27,7 +27,7 @@ def get_document_title(
 
     if document is not None:
         r.set(key, DocumentResponse.model_validate(document).model_dump_json(), ex=60)
-        return document
+        return DocumentResponse.model_validate(document)
     else:
         raise HTTPException(404, detail="Document not found")
 
