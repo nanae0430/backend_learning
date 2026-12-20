@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, security, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from schemas import RegisterRequest, RegisterResponse, LoginRequest
 from models import User
 from sqlalchemy.orm import Session
@@ -14,6 +14,7 @@ from auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+security = HTTPBearer()
 
 
 @router.post(

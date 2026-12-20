@@ -48,10 +48,8 @@ from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
 from rate_limit import check_rate_limit
 
-from fastapi.security import HTTPBearer
-from routers.auth import router as auth_router
+from routers.auth import router as auth_router, get_current_user
 
-security = HTTPBearer()
 index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 logger = app_logger.getChild("main")
