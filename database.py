@@ -6,10 +6,10 @@ from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
-username = (os.getenv("MYSQL_USER", "root"),)
-password = (os.environ["MYSQL_PASSWORD"],)
-host = (os.getenv("MYSQL_HOST", "127.0.0.1"),)
-port = (int(os.getenv("MYSQL_PORT", "3307")),)
+username = os.getenv("MYSQL_USER", "root")
+password = os.environ["MYSQL_PASSWORD"]
+host = os.getenv("MYSQL_HOST", "127.0.0.1")
+port = int(os.getenv("MYSQL_PORT", "3307"))
 
 
 class Base(DeclarativeBase):
@@ -26,10 +26,10 @@ url = URL.create(
 )
 test_url = URL.create(
     drivername="mysql+pymysql",
-    username="root",
-    password=os.environ["MYSQL_PASSWORD"],
-    host="127.0.0.1",
-    port=3307,
+    username=username,
+    password=password,
+    host=host,
+    port=port,
     database="rag_learning_test",
 )
 
