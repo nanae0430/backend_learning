@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from database import get_db
 from routers.auth import get_current_user
+from services.document_service import update_document_title
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -87,18 +88,7 @@ def update_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    document = db.scalar(
-        select(Document).where(
-            Document.id == doc_id, Document.user_id == current_user.id
-        )
+
+    return update_document_title(
+        db=db, doc_id=doc_id, user_id=current_user.id, title=request.title
     )
-    key = f"document:{doc_id}"
-
-    if document is None:
-        raise HTTPException(404, detail="Document not found")
-
-    document.title = request.title
-    db.commit()
-    r.delete(key)
-    db.refresh(document)
-    return document
