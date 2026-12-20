@@ -13,7 +13,7 @@ from routers.auth import get_current_user
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
-@router.get("/documents/{doc_id}", response_model=DocumentResponse)
+@router.get("/{doc_id}", response_model=DocumentResponse)
 def get_document(
     doc_id: int,
     db: Session = Depends(get_db),
@@ -40,7 +40,7 @@ def get_document(
         raise HTTPException(404, detail="Document not found")
 
 
-@router.delete("/documents/{doc_id}", status_code=204, response_class=Response)
+@router.delete("/{doc_id}", status_code=204, response_class=Response)
 def delete_document(
     doc_id: int,
     db: Session = Depends(get_db),
@@ -62,7 +62,7 @@ def delete_document(
     return Response(status_code=204)
 
 
-@router.post("/documents", response_model=DocumentResponse, status_code=201)
+@router.post("", response_model=DocumentResponse, status_code=201)
 def add_document(
     request: DocumentCreate,
     db: Session = Depends(get_db),
@@ -80,7 +80,7 @@ def add_document(
     return document
 
 
-@router.patch("/documents/{doc_id}", response_model=DocumentResponse)
+@router.patch("/{doc_id}", response_model=DocumentResponse)
 def update_document(
     doc_id: int,
     request: DocumentUpdate,
