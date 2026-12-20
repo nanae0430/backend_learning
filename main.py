@@ -35,24 +35,26 @@ from routers.auth import router as auth_router
 from routers.documents import router as documents_router
 from routers.rag import router as rag_router
 
-index_dir = Path(r.get("rag:active_index_dir")) or Path(
-    "indexes/20e988a3a5664a3ca8bd4d05e40e357c"
-)
+index_dir = Path("indexes/20e988a3a5664a3ca8bd4d05e40e357c")
 
 logger = app_logger.getChild("main")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.rag_service = RAGService(index_dir=index_dir)
-    # TODO 1: 使用 dotenv_values() 读取现有 .env
-    # 注意：main.py 所在目录就是当前后端项目目录
+
+    active_dir = r.get("rag:active_index_dir")
+
+    app.state.rag_service = RAGService(
+        index_dir=Path(active_dir) if active_dir else index_dir
+    )
+
     config = dotenv_values(Path(__file__).resolve().parent / ".env")
-    # TODO 2: 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
+    # 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
     api_key = config.get("DEEPSEEK_API_KEY")
     base_url = config.get("DEEPSEEK_BASE_URL")
     model = config.get("DEEPSEEK_MODEL") or "deepseek-flash"
-    # TODO 3: 初始化 OpenAI Client
+    # 初始化 OpenAI Client
     # 如果 API Key 不存在，抛出 ValueError
     if not api_key:
         raise ValueError("Missing DEEPSEEK_API_KEY in .env")
@@ -62,9 +64,7 @@ async def lifespan(app: FastAPI):
         timeout=30.0,
         max_retries=2,
     )
-    # TODO 4: 保存到 app.state
-    # app.state.llm_client = ...
-    # app.state.llm_model = ...
+
     app.state.llm_client = client
     app.state.llm_model = model
     app.state.rag_semaphore = asyncio.Semaphore(3)
