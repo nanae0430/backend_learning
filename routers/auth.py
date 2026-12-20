@@ -12,12 +12,11 @@ from auth import (
     create_access_token,
     decode_access_token,
 )
-from main import app
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@app.post(
+@router.post(
     "/register",
     response_model=RegisterResponse,
     status_code=201,
@@ -38,7 +37,7 @@ def register(
     return user
 
 
-@app.post("/login")
+@router.post("/login")
 def login(
     request: LoginRequest,
     db: Session = Depends(get_db),
@@ -64,6 +63,6 @@ def get_current_user(
     return user
 
 
-@app.get("/auth/me", response_model=RegisterResponse)
+@router.get("/auth/me", response_model=RegisterResponse)
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
