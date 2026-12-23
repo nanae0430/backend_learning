@@ -7,6 +7,7 @@ from models import User
 from sqlalchemy.orm import Session
 import main
 from RAG.pipeline.schema import Chunk
+from auth import create_access_token
 
 
 class FakeRAGService:
@@ -60,7 +61,7 @@ def setup_test_db():
 
 
 @pytest.fixture
-def client(db_connection, monkeypatch):
+def client(db_connection, test_user, monkeypatch):
     def override_get_db():
         with Session(
             bind=db_connection, join_transaction_mode="create_savepoint"
@@ -69,16 +70,17 @@ def client(db_connection, monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     monkeypatch.setattr(main, "RAGService", FakeRAGService)
-    monkeypatch.setattr(
-        main,
-        "dotenv_values",
-        lambda path: {
-            "DEEPSEEK_API_KEY": "test-key",
-            "DEEPSEEK_MODEL": "test-model",
-        },
-    )
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "test-model")
+
+    token = create_access_token(test_user)
+
     try:
-        with TestClient(app) as test_client:
+        with TestClient(
+            app,
+            headers={"Authorization": f"Bearer {token}"},
+        ) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
