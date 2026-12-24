@@ -43,7 +43,7 @@ class SearchDocumentsArgs(BaseModel):
     top_k: int = Field(default=5, ge=1, le=10, strict=True)
 
 
-def execute_tools_parallel(tool_calls, context, max_workers):
+def execute_tools_parallel(tool_calls, context, max_workers=3):
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [
             executor.submit(execute_tool, tool_call=tool_call, context=context)
