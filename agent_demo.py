@@ -121,7 +121,7 @@ def trim_history_by_tokens(messages: list, max_context_tokens: int) -> list:
         if estimate_tokens(messages[idx:]) <= max_context_tokens:
             return messages[idx:]
     else:
-        return messages[idx:]
+        return messages[user_indices[-1] :]
 
 
 def execute_tool(
@@ -219,6 +219,18 @@ def run_agent(
     tool_calls_count = 0
     traces = []
     for step in range(max_steps):
+        messages[:] = trim_history_by_tokens(messages, max_context_tokens)
+        if estimate_tokens(messages) > max_context_tokens:
+            return AgentResult(
+                answer="Agent reached maximum context tokens without a final answer.",
+                status="context_exceeded",
+                steps=step,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
+                traces=traces,
+            )
         response = client.chat.completions.create(
             model=model,
             messages=messages,
@@ -270,18 +282,6 @@ def run_agent(
                     "tool_call_id": trace["tool_call_id"],
                     "content": result,
                 }
-            )
-        messages[:] = trim_history_by_tokens(messages, max_context_tokens)
-        if estimate_tokens(messages) > max_context_tokens:
-            return AgentResult(
-                answer="Agent reached maximum context tokens without a final answer.",
-                status="context_exceeded",
-                steps=step + 1,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
-                tool_calls_count=tool_calls_count,
-                traces=traces,
             )
     else:
         return AgentResult(

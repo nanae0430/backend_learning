@@ -72,7 +72,9 @@ class AgentChatRequest(BaseModel):
 
 class AgentChatResponse(BaseModel):
     answer: str
-    status: Literal["completed", "max_steps_exceeded", "token_budget_exceeded"]
+    status: Literal[
+        "completed", "max_steps_exceeded", "token_budget_exceeded", "context_exceeded"
+    ]
     steps: int
     prompt_tokens: int
     completion_tokens: int
