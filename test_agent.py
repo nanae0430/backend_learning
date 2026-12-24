@@ -1,8 +1,15 @@
 from unittest.mock import Mock, patch, call
 from types import SimpleNamespace
-from agent_demo import run_agent, AgentContext, execute_tool, tool_registry
+from agent_demo import (
+    run_agent,
+    AgentContext,
+    execute_tool,
+    tool_registry,
+    execute_tools_parallel,
+)
 from agent_session import trim_history, load_session, save_session, r
-import pytest
+import pytest, time
+from threading import Event, Lock
 
 
 def test_excute_tool_error():
@@ -361,6 +368,86 @@ def test_agent_overbudget_tool_calls(prompt_tokens, completion_tokens, total_tok
     assert len(result.traces) == 0
     assert len(messages) == 1
     assert client.chat.completions.create.call_count == 1
+
+
+def test_execute_tools_parallel_order(monkeypatch):
+    second_finished = Event()
+    completion_order = []
+
+    def fake_execute_tool(tool_call, context):
+
+        if tool_call.id == "call_001":
+            assert second_finished.wait(timeout=2)
+            completion_order.append(tool_call.id)
+
+        else:
+            completion_order.append(tool_call.id)
+            second_finished.set()
+
+        return (
+            f"result-{tool_call.id}",
+            {"tool_call_id": tool_call.id},
+        )
+
+    monkeypatch.setattr(
+        "agent_demo.execute_tool",
+        fake_execute_tool,
+    )
+
+    tool_calls = [
+        SimpleNamespace(id="call_001"),
+        SimpleNamespace(id="call_002"),
+    ]
+
+    results = execute_tools_parallel(
+        tool_calls,
+        context=None,
+        max_workers=2,
+    )
+
+    # 检查实际完成顺序
+    assert completion_order == ["call_002", "call_001"]
+
+    # 检查最终返回顺序
+    assert results[0][1]["tool_call_id"] == "call_001"
+    assert results[1][1]["tool_call_id"] == "call_002"
+
+
+def test_execute_tools_parallel_max_workers(monkeypatch):
+    active = 0
+    max_active = 0
+    lock = Lock()
+
+    def fake_execute_tool(tool_call, context):
+        nonlocal active, max_active
+
+        with lock:
+            active += 1
+            max_active = max(max_active, active)
+
+        time.sleep(0.05)
+
+        with lock:
+            active -= 1
+
+        return "success", {"status": "success"}
+
+    monkeypatch.setattr(
+        "agent_demo.execute_tool",
+        fake_execute_tool,
+    )
+
+    tool_calls = [SimpleNamespace(id=f"call_{i}") for i in range(6)]
+
+    results = execute_tools_parallel(
+        tool_calls,
+        context=None,
+        max_workers=2,
+    )
+
+    assert len(results) == 6
+    assert max_active <= 2
+    assert max_active == 2
 
 
 if __name__ == "__main__":

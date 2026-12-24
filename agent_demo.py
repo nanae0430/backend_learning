@@ -219,6 +219,7 @@ def run_agent(
         results = execute_tools_parallel(message.tool_calls, context)
         # TODO 4：将工具结果加入 messages
         for result, trace in results:
+            tool_calls_count += trace["attempts"]
             traces.append(trace)
             messages.append(
                 {
