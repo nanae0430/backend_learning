@@ -65,5 +65,7 @@ def trim_history_by_tokens(messages: list, max_context_tokens: int) -> list:
         if role == "user":
             user_indices.append(i)
     for idx in user_indices:
-        if estimate_tokens(messages[idx:]) < max_context_tokens:
+        if estimate_tokens(messages[idx:]) <= max_context_tokens:
             return messages[idx:]
+    else:
+        return messages[idx:]

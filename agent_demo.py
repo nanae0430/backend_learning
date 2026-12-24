@@ -78,7 +78,7 @@ def serialize_messages(messages: list) -> str:
 
     # TODO 3：把转换后的整个列表序列化为 JSON
     # TODO 4：返回 JSON 字符串
-    return json.dumps(result)
+    return json.dumps(result, ensure_ascii=False)
 
 
 def estimate_tokens(messages: list) -> int:
