@@ -1,6 +1,6 @@
 import json
 from redis_demo import r
-from agent_demo import serialize_messages, estimate_tokens
+from agent_demo import serialize_messages
 
 
 def save_session(session_id: str, messages: list):
@@ -48,24 +48,3 @@ def trim_history(messages: list, max_turns: int = 5) -> list:
 
     start = user_indices[-max_turns]
     return messages[start:]
-
-
-def trim_history_by_tokens(messages: list, max_context_tokens: int) -> list:
-    tokens = estimate_tokens(messages)
-    if tokens < max_context_tokens:
-        return messages
-    user_indices = []
-
-    for i, message in enumerate(messages):
-        if isinstance(message, dict):
-            role = message.get("role")
-        else:
-            role = getattr(message, "role", None)
-
-        if role == "user":
-            user_indices.append(i)
-    for idx in user_indices[1:]:
-        if estimate_tokens(messages[idx:]) <= max_context_tokens:
-            return messages[idx:]
-    else:
-        return messages[idx:]

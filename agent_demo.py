@@ -67,11 +67,18 @@ def search_documents_handler(
     if estimate_tokens(results) < max_len:
         return json.dumps({"results": results, "truncated": False}, ensure_ascii=False)
 
-    for i in range(1, len(results)):
-        if estimate_tokens(results[:-i]) < max_len:
-            return json.dumps(
-                {"results": results[:-i], "truncated": True}, ensure_ascii=False
-            )
+    for keep in range(len(results), -1, -1):
+        output = json.dumps(
+            {
+                "results": results[:keep],
+                "truncated": keep < len(results),
+            },
+            ensure_ascii=False,
+        )
+        if len(output) <= max_len:
+            return output
+
+    raise ValueError("Tool result budget is too small")
 
 
 def serialize_messages(messages: list) -> str:
@@ -92,6 +99,27 @@ def serialize_messages(messages: list) -> str:
 
 def estimate_tokens(messages: list) -> int:
     return len(serialize_messages(messages))
+
+
+def trim_history_by_tokens(messages: list, max_context_tokens: int) -> list:
+    tokens = estimate_tokens(messages)
+    if tokens < max_context_tokens:
+        return messages
+    user_indices = []
+
+    for i, message in enumerate(messages):
+        if isinstance(message, dict):
+            role = message.get("role")
+        else:
+            role = getattr(message, "role", None)
+
+        if role == "user":
+            user_indices.append(i)
+    for idx in user_indices[1:]:
+        if estimate_tokens(messages[idx:]) <= max_context_tokens:
+            return messages[idx:]
+    else:
+        return messages[idx:]
 
 
 def execute_tool(
@@ -181,6 +209,7 @@ def run_agent(
     context: AgentContext,
     max_steps: int = 5,
     max_total_tokens: None | int = None,
+    max_context_tokens: int = 16000,
 ) -> AgentResult:
     prompt_tokens = 0
     completion_tokens = 0
@@ -188,7 +217,7 @@ def run_agent(
     tool_calls_count = 0
     traces = []
     for step in range(max_steps):
-
+        messages[:] = trim_history_by_tokens(messages, max_context_tokens)
         response = client.chat.completions.create(
             model=model,
             messages=messages,
