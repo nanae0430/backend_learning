@@ -81,6 +81,11 @@ def serialize_messages(messages: list) -> str:
     return json.dumps(result)
 
 
+def estimate_tokens(messages: list) -> int:
+    text = json.dumps(serialize_messages(messages), ensure_ascii=False)
+    return len(text)
+
+
 def execute_tool(
     tool_call, context: AgentContext, max_attempts: int = 3, base_delay=1
 ) -> tuple[str, dict]:
