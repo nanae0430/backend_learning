@@ -82,8 +82,7 @@ def serialize_messages(messages: list) -> str:
 
 
 def estimate_tokens(messages: list) -> int:
-    text = json.dumps(serialize_messages(messages), ensure_ascii=False)
-    return len(text)
+    return len(serialize_messages(messages))
 
 
 def execute_tool(
