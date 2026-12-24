@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, String, ForeignKey
+from sqlalchemy import BigInteger, String, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
@@ -24,3 +24,18 @@ class Document(Base):
     )
 
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class UserMemory(Base):
+    __tablename__ = "user_memories"
+    __table_args__ = UniqueConstraint("user_id", "key")
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
+
+    value: Mapped[str] = mapped_column(String(500), nullable=False)
