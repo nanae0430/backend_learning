@@ -7,6 +7,7 @@ from rag_service import RAGService
 from dataclasses import asdict, dataclass
 from typing import Literal
 from logging_config import logger as app_logger
+from concurrent.futures import ThreadPoolExecutor
 
 logger = app_logger.getChild("agent")
 
@@ -40,6 +41,16 @@ class SearchDocumentsArgs(BaseModel):
 
     query: str = Field(strict=True)
     top_k: int = Field(default=5, ge=1, le=10, strict=True)
+
+
+def execute_tools_parallel(tool_calls, context, max_workers):
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [
+            executor.submit(execute_tool, tool_call=tool_call, context=context)
+            for tool_call in tool_calls
+        ]
+        results = [future.result() for future in futures]
+    return results
 
 
 def calculator_handler(a: float, b: float, context: AgentContext) -> float:
