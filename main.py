@@ -84,11 +84,6 @@ app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(rag_router)
 
-documents = {
-    123: {"title": "Transformer"},
-    456: {"title": "RAG"},
-}
-
 
 @app.get("/health")
 def health():
