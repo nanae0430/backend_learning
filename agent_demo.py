@@ -20,7 +20,9 @@ class AgentContext:
 @dataclass
 class AgentResult:
     answer: str
-    status: Literal["completed", "max_steps_exceeded", "token_budget_exceeded"]
+    status: Literal[
+        "completed", "max_steps_exceeded", "token_budget_exceeded", "context_exceeded"
+    ]
     steps: int
     prompt_tokens: int
     completion_tokens: int
@@ -217,7 +219,6 @@ def run_agent(
     tool_calls_count = 0
     traces = []
     for step in range(max_steps):
-        messages[:] = trim_history_by_tokens(messages, max_context_tokens)
         response = client.chat.completions.create(
             model=model,
             messages=messages,
@@ -269,6 +270,18 @@ def run_agent(
                     "tool_call_id": trace["tool_call_id"],
                     "content": result,
                 }
+            )
+        messages[:] = trim_history_by_tokens(messages, max_context_tokens)
+        if estimate_tokens(messages) > max_context_tokens:
+            return AgentResult(
+                answer="Agent reached maximum context tokens without a final answer.",
+                status="context_exceeded",
+                steps=step + 1,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
+                traces=traces,
             )
     else:
         return AgentResult(
