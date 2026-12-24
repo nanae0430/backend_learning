@@ -216,13 +216,16 @@ def run_agent(
         # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
 
         # TODO 3：如果有 tool_calls，执行工具
-        for tool_call in message.tool_calls:
-            tool_calls_count += 1
-            result, trace = execute_tool(tool_call, context)
+        results = execute_tools_parallel(message.tool_calls, context)
+        # TODO 4：将工具结果加入 messages
+        for result, trace in results:
             traces.append(trace)
-            # TODO 4：将工具结果加入 messages
             messages.append(
-                {"role": "tool", "tool_call_id": tool_call.id, "content": result}
+                {
+                    "role": "tool",
+                    "tool_call_id": trace["tool_call_id"],
+                    "content": result,
+                }
             )
     else:
         return AgentResult(
