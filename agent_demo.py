@@ -57,12 +57,21 @@ def calculator_handler(a: float, b: float, context: AgentContext) -> float:
     return a + b
 
 
-def search_documents_handler(query: str, context: AgentContext, top_k: int = 5) -> str:
+def search_documents_handler(
+    query: str, context: AgentContext, top_k: int = 5, max_len: int = 6000
+) -> str:
     results = context.rag_service.search(query, top_k)
     results = [
         {"chunk": asdict(chunk), "score": float(score)} for chunk, score in results
     ]
-    return json.dumps(results)
+    if estimate_tokens(results) < max_len:
+        return json.dumps({"results": results, "truncated": False}, ensure_ascii=False)
+
+    for i in range(1, len(results)):
+        if estimate_tokens(results[:-i]) < max_len:
+            return json.dumps(
+                {"results": results[:-i], "truncated": True}, ensure_ascii=False
+            )
 
 
 def serialize_messages(messages: list) -> str:
