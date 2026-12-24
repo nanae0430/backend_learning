@@ -450,6 +450,102 @@ def test_execute_tools_parallel_max_workers(monkeypatch):
     assert max_active == 2
 
 
+def test_agent_multiple_tool_calls(monkeypatch):
+    # Arrange 1：准备两个 Tool Calls
+    tool_call_1 = SimpleNamespace(
+        id="call_001",
+        function=SimpleNamespace(
+            name="calculator",
+            arguments='{"a": 17.5, "b": 22.8}',
+        ),
+    )
+
+    tool_call_2 = SimpleNamespace(
+        id="call_002",
+        function=SimpleNamespace(
+            name="search_documents",
+            arguments='{"query": "Transformer"}',
+        ),
+    )
+
+    # Arrange 2：模拟工具执行结果
+    def fake_execute_tools_parallel(tool_calls, context):
+        return [
+            (
+                "40.3",
+                {
+                    "tool_name": "calculator",
+                    "tool_call_id": "call_001",
+                    "status": "success",
+                    "attempts": 1,
+                },
+            ),
+            (
+                "Transformer介绍",
+                {
+                    "tool_name": "search_documents",
+                    "tool_call_id": "call_002",
+                    "status": "success",
+                    "attempts": 1,
+                },
+            ),
+        ]
+
+    # 临时替换真正的并行执行器
+    monkeypatch.setattr(
+        "agent_demo.execute_tools_parallel",
+        fake_execute_tools_parallel,
+    )
+
+    # Arrange 3：模拟两轮 LLM 响应
+    message_1 = SimpleNamespace(
+        tool_calls=[tool_call_1, tool_call_2],
+        content=None,
+    )
+
+    message_2 = SimpleNamespace(
+        tool_calls=None,
+        content="最终答案",
+    )
+
+    response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
+
+    response_2 = SimpleNamespace(choices=[SimpleNamespace(message=message_2)])
+
+    client = Mock()
+    client.chat.completions.create.side_effect = [
+        response_1,
+        response_2,
+    ]
+
+    messages = [{"role": "user", "content": "计算并搜索"}]
+    context = AgentContext(rag_service=Mock())
+
+    # Act：执行 Agent
+    result = run_agent(
+        messages=messages,
+        client=client,
+        model="test-model",
+        context=context,
+    )
+
+    # Assert：检查结果
+    assert result.answer == "最终答案"
+    assert result.status == "completed"
+    assert result.tool_calls_count == 2
+    assert len(result.traces) == 2
+
+    tool_messages = [
+        m for m in messages if isinstance(m, dict) and m.get("role") == "tool"
+    ]
+
+    assert len(tool_messages) == 2
+    assert tool_messages[0]["tool_call_id"] == "call_001"
+    assert tool_messages[1]["tool_call_id"] == "call_002"
+
+    assert client.chat.completions.create.call_count == 2
+
+
 if __name__ == "__main__":
     from agent_demo import serialize_messages
     import json
