@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 from logging_config import logger as app_logger
 from concurrent.futures import ThreadPoolExecutor
+from database import SessionLocal
+from services.memory_service import save_memory
 
 logger = app_logger.getChild("agent")
 
@@ -15,6 +17,8 @@ logger = app_logger.getChild("agent")
 @dataclass
 class AgentContext:
     rag_service: RAGService
+    user_id: int | None = None
+    allow_memory_write: bool = False
 
 
 @dataclass
@@ -45,6 +49,13 @@ class SearchDocumentsArgs(BaseModel):
     top_k: int = Field(default=5, ge=1, le=10, strict=True)
 
 
+class SaveMemoryArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: Literal["language", "learning_goal", "learning_style"]
+    value: str = Field(min_length=1, max_length=500)
+
+
 def execute_tools_parallel(tool_calls, context, max_workers=3):
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [
@@ -57,6 +68,23 @@ def execute_tools_parallel(tool_calls, context, max_workers=3):
 
 def calculator_handler(a: float, b: float, context: AgentContext) -> float:
     return a + b
+
+
+def save_memory_handler(
+    key: str,
+    value: str,
+    context: AgentContext,
+) -> str:
+    if context.user_id is None or not context.allow_memory_write:
+        raise PermissionError("Memory write not authorized")
+
+    with SessionLocal() as db:
+        save_memory(db, context.user_id, key, value)
+
+    return json.dumps(
+        {"status": "success", "key": key, "value": value},
+        ensure_ascii=False,
+    )
 
 
 def search_documents_handler(
