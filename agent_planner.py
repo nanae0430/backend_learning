@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from graphlib import TopologicalSorter
-from agent_demo import tools
+from agent_demo import tools, AgentContext, run_agent
 import json
 
 SYSTEM_PROMPT = """
@@ -85,3 +85,75 @@ def validate_plan(plan: Plan) -> None:
                 raise ValueError("Unknown dependency")
 
     list(TopologicalSorter(graph).static_order())
+
+
+def execute_plan(
+    plan: Plan,
+    question: str,
+    client,
+    model: str,
+    context: AgentContext,
+) -> dict:
+
+    validate_plan(plan)
+
+    graph = {step.id: step.dependencies for step in plan.steps}
+
+    order = list(TopologicalSorter(graph).static_order())
+
+    steps_by_id = {step.id: step for step in plan.steps}
+
+    statuses = {step.id: "pending" for step in plan.steps}
+
+    results = {}
+
+    for step_id in order:
+
+        step = steps_by_id[step_id]
+
+        # 检查前置依赖
+        if not all(statuses[dep] == "completed" for dep in step.dependencies):
+            statuses[step_id] = "blocked"
+            continue
+
+        statuses[step_id] = "running"
+
+        # 获取前置任务的执行结果
+        dependency_results = {dep: results[dep] for dep in step.dependencies}
+
+        task_input = {
+            "original_question": question,
+            "current_task": step.task,
+            "dependency_results": dependency_results,
+        }
+
+        messages = [
+            {
+                "role": "user",
+                "content": (
+                    "请仅完成当前子任务，参考前置任务的结果。\n"
+                    + json.dumps(task_input, ensure_ascii=False)
+                ),
+            }
+        ]
+
+        # 复用已有 Agent
+        result = run_agent(
+            messages=messages,
+            client=client,
+            model=model,
+            context=context,
+        )
+
+        # 保存子任务结果
+        results[step_id] = result.answer
+
+        if result.status == "completed":
+            statuses[step_id] = "completed"
+        else:
+            statuses[step_id] = "failed"
+
+    return {
+        "statuses": statuses,
+        "results": results,
+    }
