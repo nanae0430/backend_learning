@@ -93,6 +93,7 @@ def execute_plan(
     client,
     model: str,
     context: AgentContext,
+    previous_results: list[dict] | None = None,
 ) -> dict:
 
     validate_plan(plan)
@@ -125,6 +126,7 @@ def execute_plan(
             "original_question": question,
             "current_task": step.task,
             "dependency_results": dependency_results,
+            "previous_results": previous_results or [],
         }
 
         messages = [
@@ -156,4 +158,93 @@ def execute_plan(
     return {
         "statuses": statuses,
         "results": results,
+    }
+
+
+def replan(
+    question: str,
+    plan: Plan,
+    execution: dict,
+    client,
+    model: str,
+) -> Plan:
+
+    task_history = []
+
+    for step in plan.steps:
+        task_history.append(
+            {
+                "id": step.id,
+                "task": step.task,
+                "status": execution["statuses"][step.id],
+                "result": execution["results"].get(step.id),
+            }
+        )
+
+    replan_input = {
+        "original_question": question,
+        "task_history": task_history,
+    }
+
+    prompt = (
+        "根据以下任务的执行情况重新规划剩余任务。\n"
+        "复用已经完成的任务结果，不要无意义地重复执行。\n"
+        "尝试调整失败任务的执行策略。\n"
+        "新计划中的依赖只能引用新计划中的任务ID。\n\n"
+        + json.dumps(replan_input, ensure_ascii=False)
+    )
+
+    return create_plan(prompt, client, model)
+
+
+def run_planned_agent(question, client, model, context):
+
+    plan = create_plan(question, client, model)
+
+    history = []
+    completed_results = []
+
+    # 最多执行两份计划，即允许重新规划一次
+    for attempt in range(2):
+
+        execution = execute_plan(
+            plan=plan,
+            question=question,
+            client=client,
+            model=model,
+            context=context,
+            previous_results=completed_results,
+        )
+
+        history.append(
+            {
+                "plan": plan.model_dump(),
+                "execution": execution,
+            }
+        )
+
+        # 保存已完成任务的结果
+        for step in plan.steps:
+            if execution["statuses"][step.id] == "completed":
+                completed_results.append(
+                    {
+                        "task": step.task,
+                        "result": execution["results"][step.id],
+                    }
+                )
+
+        if all(status == "completed" for status in execution["statuses"].values()):
+            return {
+                "status": "completed",
+                "results": completed_results,
+                "history": history,
+            }
+
+        if attempt == 0:
+            plan = replan(question, plan, execution, client, model)
+
+    return {
+        "status": "partial",
+        "results": completed_results,
+        "history": history,
     }
