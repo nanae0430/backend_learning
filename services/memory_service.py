@@ -1,11 +1,5 @@
-import json
-from fastapi import HTTPException
-from schemas import DocumentResponse
-from models import Document, UserMemory
-from redis_demo import r
+from models import UserMemory
 from sqlalchemy import select
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
 
 def save_memory(db, user_id: int, key: str, value: str):

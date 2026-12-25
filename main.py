@@ -5,6 +5,7 @@ from fastapi import (
     BackgroundTasks,
     Request,
     File,
+    Depends,
 )
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
@@ -26,13 +27,18 @@ from openai import (
     AuthenticationError,
     APIStatusError,
 )
+from models import User
+from database import get_db
+from sqlalchemy.orm import Session
 from agent_demo import run_agent, AgentContext
 from agent_session import save_session, load_session, trim_history
+from services.memory_service import load_memories, save_memory
 from logging_config import logger as app_logger
 from request_context import get_request_id, request_id
-from routers.auth import router as auth_router
+from routers.auth import router as auth_router, get_current_user
 from routers.documents import router as documents_router
 from routers.rag import router as rag_router
+
 import os
 from dotenv import load_dotenv
 
@@ -202,7 +208,12 @@ def get_index_task_status(task_id: str):
 def agent_chat(
     request: AgentChatRequest,
     http_request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    memories = load_memories(db, current_user.id)
+    session_id = f"{current_user.id}:{request.session_id}"
+
     messages = load_session(request.session_id)
     messages.append({"role": "user", "content": request.question})
     messages = trim_history(messages, max_turns=5)

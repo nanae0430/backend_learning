@@ -28,7 +28,7 @@ class Document(Base):
 
 class UserMemory(Base):
     __tablename__ = "user_memories"
-    __table_args__ = UniqueConstraint("user_id", "key")
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
 
