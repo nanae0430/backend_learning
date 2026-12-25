@@ -370,15 +370,50 @@ tools = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "save_memory",
+            "description": (
+                "Save or update a user's long-term preference or learning goal. "
+                "Use this tool only when the user explicitly asks to remember "
+                "information for future conversations. "
+                "Do not save temporary information or sensitive credentials."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "enum": [
+                            "language",
+                            "learning_goal",
+                            "learning_style",
+                        ],
+                        "description": "Category of the user memory.",
+                    },
+                    "value": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "The concise preference or learning goal explicitly stated by the user.",
+                    },
+                },
+                "required": ["key", "value"],
+                "additionalProperties": False,
+            },
+        },
+    },
 ]
 
 tool_registry = {
     "calculator": calculator_handler,
     "search_documents": search_documents_handler,
+    "save_memory": save_memory_handler,
 }
 tool_schemas = {
     "calculator": CalculatorArgs,
     "search_documents": SearchDocumentsArgs,
+    "save_memory": SaveMemoryArgs,
 }
 # embeddings, chunks, bm25_index = rag_service.index_snapshot
 
