@@ -10,6 +10,7 @@ from logging_config import logger as app_logger
 from concurrent.futures import ThreadPoolExecutor
 from database import SessionLocal
 from services.memory_service import save_memory
+from agent_rag import evaluate_evidence
 
 logger = app_logger.getChild("agent")
 
@@ -39,7 +40,11 @@ class AgentContext:
 class AgentResult:
     answer: str
     status: Literal[
-        "completed", "max_steps_exceeded", "token_budget_exceeded", "context_exceeded"
+        "completed",
+        "max_steps_exceeded",
+        "token_budget_exceeded",
+        "context_exceeded",
+        "insufficient_evidence",
     ]
     steps: int
     prompt_tokens: int
@@ -277,7 +282,23 @@ def run_agent(
     max_context_not_include_memories = max_context_tokens - estimate_tokens(
         [memory_message]
     )
+    evidence = {}
+    evaluation_feedback = None
+
+    question = messages[-1]["content"] if rag_mode else None
     for step in range(max_steps):
+
+        request_system_message = memory_message.copy()
+
+        if evaluation_feedback is not None:
+            request_system_message[
+                "content"
+            ] += "\n\n上一次证据评估未通过。请针对缺失信息继续检索。\n" + json.dumps(
+                evaluation_feedback, ensure_ascii=False
+            )
+        max_context_not_include_memories = max_context_tokens - estimate_tokens(
+            [request_system_message]
+        )
         messages[:] = trim_history_by_tokens(messages, max_context_not_include_memories)
         if estimate_tokens(messages) > max_context_not_include_memories:
             return AgentResult(
@@ -292,7 +313,7 @@ def run_agent(
             )
         response = client.chat.completions.create(
             model=model,
-            messages=[memory_message, *messages],
+            messages=[request_system_message, *messages],
             tools=tools,
             tool_choice="auto",
         )
@@ -303,10 +324,52 @@ def run_agent(
             total_tokens += usage.total_tokens or 0
         message = response.choices[0].message
         if not message.tool_calls:
-            messages.append(message)
+
+            status = "completed"
+            answer = message.content
+
+            if rag_mode:
+                evaluation = None
+
+                if max_total_tokens is None or total_tokens < max_total_tokens:
+                    evaluation, eval_usage = evaluate_evidence(
+                        question=question,
+                        evidence=list(evidence.values()),
+                        client=client,
+                        model=model,
+                    )
+
+                    if eval_usage is not None:
+                        prompt_tokens += eval_usage.prompt_tokens or 0
+                        completion_tokens += eval_usage.completion_tokens or 0
+                        total_tokens += eval_usage.total_tokens or 0
+
+                if max_total_tokens is not None and total_tokens >= max_total_tokens:
+                    status = "token_budget_exceeded"
+                    answer = "Agent reached maximum tokens."
+
+                elif not evaluation.sufficient:
+
+                    if step + 1 < max_steps:
+                        evaluation_feedback = evaluation.model_dump()
+                        continue
+
+                    status = "insufficient_evidence"
+                    answer = "知识库中的证据不足，无法可靠回答该问题。"
+
+            if status == "completed":
+                messages.append(message)
+            else:
+                messages.append(
+                    {
+                        "role": "assistant",
+                        "content": answer,
+                    }
+                )
+
             return AgentResult(
-                answer=message.content,
-                status="completed",
+                answer=answer,
+                status=status,
                 steps=step + 1,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
@@ -335,6 +398,17 @@ def run_agent(
         tool_calls_count += len(message.tool_calls)
         for result, trace in results:
             traces.append(trace)
+            if (
+                rag_mode
+                and trace["tool_name"] == "search_documents"
+                and trace["status"] == "success"
+            ):
+                data = json.loads(result)
+
+            for item in data["results"]:
+                chunk_id = item["chunk"]["chunk_id"]
+                evidence[chunk_id] = item
+
             messages.append(
                 {
                     "role": "tool",

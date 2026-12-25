@@ -68,6 +68,7 @@ class AgentChatRequest(BaseModel):
     max_steps: int = Field(default=5, ge=1, le=5)
     session_id: str = Field(min_length=1, max_length=64)
     max_total_tokens: int | None = Field(default=None, ge=1, strict=True)
+    rag_mode: bool = False
 
 
 class AgentChatResponse(BaseModel):

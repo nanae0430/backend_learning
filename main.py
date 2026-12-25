@@ -238,6 +238,7 @@ def agent_chat(
         max_steps=request.max_steps,
         max_total_tokens=request.max_total_tokens,
         user_memories=memories,
+        rag_mode=request.rag_mode,
     )
 
     elapsed = time.perf_counter() - start
