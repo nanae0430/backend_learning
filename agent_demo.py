@@ -77,12 +77,25 @@ class SaveMemoryArgs(BaseModel):
 
 
 def execute_tools_parallel(tool_calls, context, max_workers=3):
+    results = []
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [
             executor.submit(execute_tool, tool_call=tool_call, context=context)
             for tool_call in tool_calls
         ]
-        results = [future.result() for future in futures]
+        for tool_call, future in zip(tool_calls, futures):
+            try:
+                results.append(future.result())
+            except Exception as exc:
+                result, trace = "Tool execution failed.", {
+                    "tool_name": tool_call.function.name,
+                    "tool_call_id": tool_call.id,
+                    "status": "failed",
+                    "elapsed": None,
+                    "attempts": None,
+                }
+                results.append({"result": result, "trace": trace})
+                logger.exception()
     return results
 
 
@@ -390,10 +403,7 @@ def run_agent(
                 tool_calls_count=tool_calls_count,
                 traces=traces,
             )
-        messages.append(message)
-
-        tool_calls_count += len(message.tool_calls)
-        if tool_calls_count > max_tool_calls:
+        if tool_calls_count + len(message.tool_calls) > max_tool_calls:
             return AgentResult(
                 answer="Agent reached maximum tokens without a final answer.",
                 status="tool_budget_exceeded",
@@ -404,6 +414,9 @@ def run_agent(
                 tool_calls_count=tool_calls_count,
                 traces=traces,
             )
+        messages.append(message)
+
+        tool_calls_count += len(message.tool_calls)
         results = execute_tools_parallel(message.tool_calls, context)
         # TODO 4：将工具结果加入 messages
 
