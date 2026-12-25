@@ -4,11 +4,46 @@ from agent_demo import tools
 import json
 
 SYSTEM_PROMPT = """
-- 最多生成五个子任务。
+- 最多生成6个子任务。
 - 每个子任务应具有明确目标。
 - 考虑子任务之间的依赖关系。
 - 根据现有工具能力规划，不虚构工具。
-- 只返回 JSON，不执行任务。\n\n"""
+- 只返回 JSON，不执行任务。
+- json输出格式：
+{
+  "steps": [
+    {
+      "id": 1,
+      "task": "检索 Transformer 论文",
+      "dependencies": []
+    },
+    {
+      "id": 2,
+      "task": "检索 Mamba 论文",
+      "dependencies": []
+    },
+    {
+      "id": 3,
+      "task": "分析 Transformer 核心机制",
+      "dependencies": [1]
+    },
+    {
+      "id": 4,
+      "task": "分析 Mamba 核心机制",
+      "dependencies": [2]
+    },
+    {
+      "id": 5,
+      "task": "对比两者的计算复杂度",
+      "dependencies": [3, 4]
+    },
+    {
+      "id": 6,
+      "task": "生成最终报告",
+      "dependencies": [3, 4, 5]
+    }
+  ]
+}\n\n"""
 system_message = {"role": "system", "content": SYSTEM_PROMPT + json.dumps(tools)}
 
 
@@ -27,7 +62,6 @@ def create_plan(question: str, client, model: str) -> Plan:
     response = client.chat.completions.create(
         model=model,
         messages=messages,
-        tool_choice="none",
     )
     message = response.choices[0].message
 
