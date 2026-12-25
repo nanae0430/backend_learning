@@ -13,35 +13,10 @@ SYSTEM_PROMPT = """
 {
   "steps": [
     {
-      "id": 1,
-      "task": "检索 Transformer 论文",
-      "dependencies": []
+      "id": int,
+      "task": str,
+      "dependencies": list[int]
     },
-    {
-      "id": 2,
-      "task": "检索 Mamba 论文",
-      "dependencies": []
-    },
-    {
-      "id": 3,
-      "task": "分析 Transformer 核心机制",
-      "dependencies": [1]
-    },
-    {
-      "id": 4,
-      "task": "分析 Mamba 核心机制",
-      "dependencies": [2]
-    },
-    {
-      "id": 5,
-      "task": "对比两者的计算复杂度",
-      "dependencies": [3, 4]
-    },
-    {
-      "id": 6,
-      "task": "生成最终报告",
-      "dependencies": [3, 4, 5]
-    }
   ]
 }\n\n"""
 system_message = {"role": "system", "content": SYSTEM_PROMPT + json.dumps(tools)}
