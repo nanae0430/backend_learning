@@ -79,6 +79,7 @@ class AgentChatResponse(BaseModel):
         "token_budget_exceeded",
         "context_exceeded",
         "insufficient_evidence",
+        "tool_budget_exceeded",
     ]
     steps: int
     prompt_tokens: int

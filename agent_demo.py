@@ -45,6 +45,7 @@ class AgentResult:
         "token_budget_exceeded",
         "context_exceeded",
         "insufficient_evidence",
+        "tool_budget_exceeded",
     ]
     steps: int
     prompt_tokens: int
@@ -261,6 +262,7 @@ def run_agent(
     max_context_tokens: int = 16000,
     user_memories: dict | None = None,
     rag_mode: bool = False,
+    max_tool_calls: int = 10,
 ) -> AgentResult:
     prompt_tokens = 0
     completion_tokens = 0
@@ -388,14 +390,23 @@ def run_agent(
                 tool_calls_count=tool_calls_count,
                 traces=traces,
             )
-        # TODO 1：保存 Assistant 消息
         messages.append(message)
-        # TODO 2：如果没有 tool_calls，输出最终答案并退出循环
 
-        # TODO 3：如果有 tool_calls，执行工具
+        tool_calls_count += len(message.tool_calls)
+        if tool_calls_count > max_tool_calls:
+            return AgentResult(
+                answer="Agent reached maximum tokens without a final answer.",
+                status="tool_budget_exceeded",
+                steps=step + 1,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                tool_calls_count=tool_calls_count,
+                traces=traces,
+            )
         results = execute_tools_parallel(message.tool_calls, context)
         # TODO 4：将工具结果加入 messages
-        tool_calls_count += len(message.tool_calls)
+
         for result, trace in results:
             traces.append(trace)
             if (
@@ -513,11 +524,6 @@ tool_schemas = {
     "search_documents": SearchDocumentsArgs,
     "save_memory": SaveMemoryArgs,
 }
-# embeddings, chunks, bm25_index = rag_service.index_snapshot
-
-# print("Total chunks:", len(chunks))
-# print("Unique documents:", len({c.doc_id for c in chunks}))
-# print("Embedding shape:", embeddings.shape)
 
 if __name__ == "__main__":
     rag_service = RAGService(index_dir="indexes/20e988a3a5664a3ca8bd4d05e40e357c")
