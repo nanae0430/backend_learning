@@ -227,8 +227,10 @@ def run_agent(
             + json.dumps(user_memories, ensure_ascii=False)
         ),
     }
+    max_context_not_include_memories = max_context_tokens - estimate_tokens(
+        [memory_message]
+    )
     for step in range(max_steps):
-        max_context_not_include_memories = max_context_tokens - len(memory_message)
         messages[:] = trim_history_by_tokens(messages, max_context_not_include_memories)
         if estimate_tokens(messages) > max_context_not_include_memories:
             return AgentResult(

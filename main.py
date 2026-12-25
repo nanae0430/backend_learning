@@ -214,7 +214,7 @@ def agent_chat(
     memories = load_memories(db, current_user.id)
     session_id = f"{current_user.id}:{request.session_id}"
 
-    messages = load_session(request.session_id)
+    messages = load_session(session_id)
     messages.append({"role": "user", "content": request.question})
     messages = trim_history(messages, max_turns=5)
     # TODO 1：从 app.state 获取 rag_service
@@ -233,11 +233,12 @@ def agent_chat(
         context=context,
         max_steps=request.max_steps,
         max_total_tokens=request.max_total_tokens,
+        user_memories=memories,
     )
 
     elapsed = time.perf_counter() - start
     messages = trim_history(messages, max_turns=5)
-    save_session(request.session_id, messages)
+    save_session(session_id, messages)
     # TODO 5：返回 {"answer": answer}
     return {
         "answer": result.answer,
