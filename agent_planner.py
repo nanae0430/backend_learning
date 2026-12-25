@@ -29,10 +29,25 @@ def create_plan(question: str, client, model: str) -> Plan:
         tools=tools,
         tool_choice="auto",
     )
-    message = response.choice[0].message
-    return message
+    message = response.choices[0].message
+
+    plan = Plan.model_validate_json(message.content)
+    validate_plan(plan)
+
+    return plan
 
 
 def validate_plan(plan: Plan) -> None:
-    valid_args = Plan.model_validate_json(plan)
-    return Plan(**valid_args.model_dump())
+    ids = [step.id for step in plan.steps]
+
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate step ID")
+
+    graph = {step.id: step.dependencies for step in plan.steps}
+
+    for dependencies in graph.values():
+        for dependency in dependencies:
+            if dependency not in graph:
+                raise ValueError("Unknown dependency")
+
+    list(TopologicalSorter(graph).static_order())
