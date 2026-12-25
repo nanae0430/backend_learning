@@ -1,14 +1,15 @@
 from pydantic import BaseModel, Field
 from graphlib import TopologicalSorter
 from agent_demo import tools
+import json
 
 SYSTEM_PROMPT = """
 - 最多生成五个子任务。
 - 每个子任务应具有明确目标。
 - 考虑子任务之间的依赖关系。
 - 根据现有工具能力规划，不虚构工具。
-- 只返回 JSON，不执行任务。"""
-system_message = {"role": "system", "content": SYSTEM_PROMPT}
+- 只返回 JSON，不执行任务。\n\n"""
+system_message = {"role": "system", "content": SYSTEM_PROMPT + json.dumps(tools)}
 
 
 class PlanStep(BaseModel):
@@ -26,8 +27,7 @@ def create_plan(question: str, client, model: str) -> Plan:
     response = client.chat.completions.create(
         model=model,
         messages=messages,
-        tools=tools,
-        tool_choice="auto",
+        tool_choice="none",
     )
     message = response.choices[0].message
 
