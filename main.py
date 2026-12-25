@@ -220,7 +220,11 @@ def agent_chat(
     # TODO 1：从 app.state 获取 rag_service
     rag_service = app.state.rag_service
     # TODO 2：创建 AgentContext
-    context = AgentContext(rag_service=rag_service)
+    context = AgentContext(
+        rag_service=rag_service,
+        user_id=current_user.id,
+        allow_memory_write=request.question.startswith("请记住"),
+    )
     # TODO 3：构造 messages
     # [{"role": "user", "content": request.question}]
     # TODO 4：调用 run_agent()
