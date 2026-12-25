@@ -405,9 +405,9 @@ def run_agent(
             ):
                 data = json.loads(result)
 
-            for item in data["results"]:
-                chunk_id = item["chunk"]["chunk_id"]
-                evidence[chunk_id] = item
+                for item in data["results"]:
+                    chunk_id = item["chunk"]["chunk_id"]
+                    evidence[chunk_id] = item
 
             messages.append(
                 {
