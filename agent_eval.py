@@ -5,7 +5,9 @@ from dotenv import dotenv_values
 from pathlib import Path
 from rag_service import RAGService
 from openai import OpenAI
+import logging
 
+logging.getLogger("app.agent").setLevel(logging.WARNING)
 eval_data = [
     {
         "id": "calc_01",
@@ -74,6 +76,7 @@ def run_eval(
             model=model,
             context=context,
             rag_mode=eval["rag_mode"],
+            max_context_tokens=100000,
         )
 
         actual_tools = [trace.get("tool_name") for trace in result.traces]
@@ -169,4 +172,7 @@ if __name__ == "__main__":
         max_retries=2,
     )
 
-    print(run_eval(eval_data=eval_data, client=client, model=model, context=context))
+    for result in run_eval(
+        eval_data=eval_data, client=client, model=model, context=context
+    ):
+        print(result)

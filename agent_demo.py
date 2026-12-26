@@ -132,7 +132,7 @@ def save_memory_handler(
 
 
 def search_documents_handler(
-    query: str, context: AgentContext, top_k: int = 5, max_len: int = 6000
+    query: str, context: AgentContext, top_k: int = 5, max_len: int = 10000
 ) -> str:
     results = context.rag_service.search(query, top_k)
     results = [
