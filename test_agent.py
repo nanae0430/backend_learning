@@ -235,7 +235,7 @@ def test_agent_unknown_tool():
         "id": "call_001",
         "type": "function",
         "function": {
-            "name": "calculator",
+            "name": "unknown_tool",
             "arguments": '{"a": 17.5, "b": 22.8}',
         },
     }
@@ -264,7 +264,7 @@ def test_agent_unknown_tool():
     # TODO 6：检查 Tool Message 是否包含错误信息
     assert messages[2] == {
         "role": "tool",
-        "tool_call_id": "call_002",
+        "tool_call_id": "call_001",
         "content": "Unknown tool: unknown_tool",
     }
     assert client.chat.completions.create.call_count == 2
@@ -285,7 +285,7 @@ def test_agent_invalid_json(arguments, expected_result):
         "type": "function",
         "function": {
             "name": "calculator",
-            "arguments": '{"a": 17.5, "b": 22.8}',
+            "arguments": arguments,
         },
     }
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
