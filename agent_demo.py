@@ -77,7 +77,7 @@ class SaveMemoryArgs(BaseModel):
 
 
 def get_available_tools(context: AgentContext) -> list[dict]:
-    if context.allow_memory_write:
+    if context.allow_memory_write and context.user_id is not None:
         return tools
     available_tools = []
     for tool in tools:

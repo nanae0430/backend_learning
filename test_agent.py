@@ -10,6 +10,7 @@ from agent_demo import (
 from agent_session import trim_history, load_session, save_session, r
 import pytest, time
 from threading import Event, Lock
+from openai.types.chat import ChatCompletionMessage
 
 
 def test_excute_tool_error():
@@ -192,7 +193,11 @@ def test_agent_with_tool_calls():
         ),
     )
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
-    message_1 = SimpleNamespace(tool_calls=[tool_call], content=None)
+    message_1 = ChatCompletionMessage(
+        role="assistant",
+        content=None,
+        tool_calls=tool_call,
+    )
     message_2 = SimpleNamespace(tool_calls=None, content="40.3")
 
     response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
@@ -235,7 +240,9 @@ def test_agent_unknown_tool():
     )
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
     # TODO 2：模拟第一轮 LLM 请求调用未知工具
-    message_1 = SimpleNamespace(tool_calls=[tool_call], content=None)
+    message_1 = ChatCompletionMessage(
+        role="assistant", content=None, tool_calls=tool_call
+    )
     response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
     # TODO 3：模拟第二轮 LLM 返回最终答案
     message_2 = SimpleNamespace(tool_calls=None, content="Unknown tool: unknown_tool")
@@ -281,7 +288,9 @@ def test_agent_invalid_json(arguments, expected_result):
     )
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
     # TODO 2：模拟第一轮 LLM 请求调用未知工具
-    message_1 = SimpleNamespace(tool_calls=[tool_call], content=None)
+    message_1 = ChatCompletionMessage(
+        role="assistant", content=None, tool_calls=tool_call
+    )
     response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
     # TODO 3：模拟第二轮 LLM 返回最终答案
     message_2 = SimpleNamespace(tool_calls=None, content=expected_result)
@@ -498,7 +507,8 @@ def test_agent_multiple_tool_calls(monkeypatch):
     )
 
     # Arrange 3：模拟两轮 LLM 响应
-    message_1 = SimpleNamespace(
+    message_1 = ChatCompletionMessage(
+        role="assistant",
         tool_calls=[tool_call_1, tool_call_2],
         content=None,
     )
