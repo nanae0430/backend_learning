@@ -586,7 +586,6 @@ if __name__ == "__main__":
             messages=messages,
             client=client,
             model=model,
-            max_steps=max_steps,
             context=context,
         )
     )
