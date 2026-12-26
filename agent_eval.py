@@ -99,7 +99,10 @@ def evaluate_tools(
     expected_tools_counter = Counter(expected_tools)
     actual_tools_counter = Counter(actual_tools)
     results = []
-    for tool, times in actual_tools_counter:
+    for tool in expected_tools_counter:
+        if tool not in actual_tools_counter:
+            return False
+    for tool, times in actual_tools_counter.items():
         results.append(
             tool in expected_tools_counter and times >= expected_tools_counter.get(tool)
         )
@@ -119,10 +122,8 @@ def summarize_results(results: list[dict]) -> dict:
         sum(result["tools_ok"] for result in results) / total_cases
     )
     avg_total_tokens = sum(result["total_tokens"] for result in results) / total_cases
-    avg_tool_calls = (
-        sum(len(result["actual_tools"]) for result in results) / total_cases
-    )
-    avg_elapsed = sum(len(result["elapsed"]) for result in results) / total_cases
+    avg_tool_calls = sum(result["tool_calls_count"] for result in results) / total_cases
+    avg_elapsed = sum(result["elapsed"] for result in results) / total_cases
     return {
         "total_cases": total_cases,
         "success_rate": success_rate,
