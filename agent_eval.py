@@ -1,5 +1,6 @@
 from agent_demo import AgentContext, run_agent
 import time
+from collections import Counter
 
 eval_data = [
     {
@@ -64,20 +65,69 @@ def run_eval(
         start = time.perf_counter()
         messages = [{"role": "user", "content": eval["question"]}]
         result = run_agent(
-            messages=messages, client=client, context=context, rag_mode=eval["rag_mode"]
+            messages=messages,
+            client=client,
+            model=model,
+            context=context,
+            rag_mode=eval["rag_mode"],
         )
-        acatual_tools = [trace.get("tool_name") for trace in result.traces]
+
+        actual_tools = [trace.get("tool_name") for trace in result.traces]
         results.append(
             {
                 "id": eval["id"],
                 "answer": result.answer,
                 "expected_answer": eval["expected_answer"],
+                "answer_ok": None,
                 "status": result.status,
                 "status_ok": result.status == eval["expected_status"],
-                "actual_tools": acatual_tools,
+                "actual_tools": actual_tools,
+                "expected_tools": eval["expected_tools"],
+                "tools_ok": evaluate_tools(eval["expected_tools"], actual_tools),
                 "total_tokens": result.total_tokens,
                 "tool_calls_count": result.tool_calls_count,
                 "elapsed": time.perf_counter() - start,
             }
         )
     return results
+
+
+def evaluate_tools(
+    expected_tools: list[str],
+    actual_tools: list[str],
+) -> bool:
+    expected_tools_counter = Counter(expected_tools)
+    actual_tools_counter = Counter(actual_tools)
+    results = []
+    for tool, times in actual_tools_counter:
+        results.append(
+            tool in expected_tools_counter and times >= expected_tools_counter.get(tool)
+        )
+    return all(results)
+
+
+def summarize_results(results: list[dict]) -> dict:
+    total_cases = len(results)
+    success_rate = (
+        sum(
+            result["status_ok"] and result["tools_ok"] and result["answer_ok"]
+            for result in results
+        )
+        / total_cases
+    )
+    tool_selection_accuracy = (
+        sum(result["tools_ok"] for result in results) / total_cases
+    )
+    avg_total_tokens = sum(result["total_tokens"] for result in results) / total_cases
+    avg_tool_calls = (
+        sum(len(result["actual_tools"]) for result in results) / total_cases
+    )
+    avg_elapsed = sum(len(result["elapsed"]) for result in results) / total_cases
+    return {
+        "total_cases": total_cases,
+        "success_rate": success_rate,
+        "tool_selection_accuracy": tool_selection_accuracy,
+        "avg_total_tokens": avg_total_tokens,
+        "avg_tool_calls": avg_tool_calls,
+        "avg_elapsed": avg_elapsed,
+    }
