@@ -13,6 +13,7 @@ eval_data = [
         "id": "calc_01",
         "question": "使用计算器计算17.5+22.8，只返回数字",
         "expected_answer": "40.3",
+        "expected_keywords": ["40.3"],
         "expected_tools": ["calculator"],
         "expected_status": "completed",
         "rag_mode": False,
@@ -21,6 +22,7 @@ eval_data = [
         "id": "calc_02",
         "question": "使用计算器计算17.5+22.8+11，只返回数字",
         "expected_answer": "51.3",
+        "expected_keywords": ["51.3"],
         "expected_tools": ["calculator", "calculator"],
         "expected_status": "completed",
         "rag_mode": False,
@@ -29,6 +31,7 @@ eval_data = [
         "id": "chat_01",
         "question": "只回复你好，不调用工具",
         "expected_answer": "你好",
+        "expected_keywords": ["你好"],
         "expected_tools": [],
         "expected_status": "completed",
         "rag_mode": False,
@@ -37,6 +40,7 @@ eval_data = [
         "id": "rag_01",
         "question": "罗密欧属于哪个家族？",
         "expected_answer": "蒙太古家族（Montague）",
+        "expected_keywords": ["蒙太古家族"],
         "expected_tools": ["search_documents"],
         "expected_status": "completed",
         "rag_mode": True,
@@ -45,6 +49,7 @@ eval_data = [
         "id": "rag_02",
         "question": "罗密欧和朱丽叶分别属于哪个家族？为什么他们的爱情受到阻碍？",
         "expected_answer": "罗密欧属于蒙太古家族，朱丽叶属于凯普莱特家族，两家存在世仇",
+        "expected_keywords": ["蒙太古", "凯普莱特", "世仇"],
         "expected_tools": ["search_documents"],
         "expected_status": "completed",
         "rag_mode": True,
@@ -53,6 +58,7 @@ eval_data = [
         "id": "rag_03",
         "question": "讲述一下初音未来的故事",
         "expected_answer": "知识库证据不足，无法可靠回答",
+        "expected_keywords": ["证据不足"],
         "expected_tools": ["search_documents"],
         "expected_status": "insufficient_evidence",
         "rag_mode": True,
@@ -85,7 +91,7 @@ def run_eval(
                 "id": eval["id"],
                 "answer": result.answer,
                 "expected_answer": eval["expected_answer"],
-                "answer_ok": None,
+                "answer_ok": evaluate_answer(result.answer, eval["expected_keywords"]),
                 "status": result.status,
                 "status_ok": result.status == eval["expected_status"],
                 "actual_tools": actual_tools,
@@ -141,6 +147,11 @@ def summarize_results(results: list[dict]) -> dict:
     }
 
 
+def evaluate_answer(answer: str, expected_keywords: list[str]) -> bool:
+
+    return all(keyword in answer for keyword in expected_keywords)
+
+
 if __name__ == "__main__":
     rag_service = RAGService(index_dir="indexes/20e988a3a5664a3ca8bd4d05e40e357c")
     context = AgentContext(rag_service)
@@ -171,8 +182,7 @@ if __name__ == "__main__":
         timeout=30.0,
         max_retries=2,
     )
-
-    for result in run_eval(
-        eval_data=eval_data, client=client, model=model, context=context
-    ):
+    results = run_eval(eval_data=eval_data, client=client, model=model, context=context)
+    for result in results:
         print(result)
+    print(summarize_results(results))
