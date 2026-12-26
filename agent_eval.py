@@ -1,6 +1,10 @@
 from agent_demo import AgentContext, run_agent
 import time
 from collections import Counter
+from dotenv import dotenv_values
+from pathlib import Path
+from rag_service import RAGService
+from openai import OpenAI
 
 eval_data = [
     {
@@ -132,3 +136,37 @@ def summarize_results(results: list[dict]) -> dict:
         "avg_tool_calls": avg_tool_calls,
         "avg_elapsed": avg_elapsed,
     }
+
+
+if __name__ == "__main__":
+    rag_service = RAGService(index_dir="indexes/20e988a3a5664a3ca8bd4d05e40e357c")
+    context = AgentContext(rag_service)
+    messages = [
+        {
+            "role": "user",
+            "content": (
+                "Search the documents for passages about "
+                "Coriolanus and his conflict with the senators. "
+                "Summarize the findings using only retrieved evidence."
+            ),
+        }
+    ]
+    max_steps = 5
+
+    config = dotenv_values(Path(__file__).resolve().parent / ".env")
+    # TODO 2: 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
+    api_key = config.get("DEEPSEEK_API_KEY")
+    base_url = config.get("DEEPSEEK_BASE_URL")
+    model = config.get("DEEPSEEK_MODEL") or "deepseek-flash"
+    # TODO 3: 初始化 OpenAI Client
+    # 如果 API Key 不存在，抛出 ValueError
+    if not api_key:
+        raise ValueError("Missing DEEPSEEK_API_KEY in .env")
+    client = OpenAI(
+        api_key=api_key,
+        base_url=base_url or "https://api.deepseek.com",
+        timeout=30.0,
+        max_retries=2,
+    )
+
+    print(run_eval(eval_data=eval_data, client=client, model=model, context=context))
