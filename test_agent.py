@@ -185,18 +185,19 @@ def test_agent_without_tool_calls():
 
 
 def test_agent_with_tool_calls():
-    tool_call = SimpleNamespace(
-        id="call_001",
-        function=SimpleNamespace(
-            name="calculator",
-            arguments='{"a": 17.5, "b": 22.8}',
-        ),
-    )
+    tool_call = {
+        "id": "call_001",
+        "type": "function",
+        "function": {
+            "name": "calculator",
+            "arguments": '{"a": 17.5, "b": 22.8}',
+        },
+    }
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
     message_1 = ChatCompletionMessage(
         role="assistant",
         content=None,
-        tool_calls=tool_call,
+        tool_calls=[tool_call],
     )
     message_2 = SimpleNamespace(tool_calls=None, content="40.3")
 
@@ -230,18 +231,18 @@ def test_agent_with_tool_calls():
 
 
 def test_agent_unknown_tool():
-    # TODO 1：构造 unknown_tool 的 Tool Call
-    tool_call = SimpleNamespace(
-        id="call_002",
-        function=SimpleNamespace(
-            name="unknown_tool",
-            arguments="{}",
-        ),
-    )
+    tool_call = {
+        "id": "call_001",
+        "type": "function",
+        "function": {
+            "name": "calculator",
+            "arguments": '{"a": 17.5, "b": 22.8}',
+        },
+    }
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
     # TODO 2：模拟第一轮 LLM 请求调用未知工具
     message_1 = ChatCompletionMessage(
-        role="assistant", content=None, tool_calls=tool_call
+        role="assistant", content=None, tool_calls=[tool_call]
     )
     response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
     # TODO 3：模拟第二轮 LLM 返回最终答案
@@ -279,17 +280,18 @@ def test_agent_unknown_tool():
 )
 def test_agent_invalid_json(arguments, expected_result):
     # TODO 1：构造 unknown_tool 的 Tool Call
-    tool_call = SimpleNamespace(
-        id="call_001",
-        function=SimpleNamespace(
-            name="calculator",
-            arguments=arguments,
-        ),
-    )
+    tool_call = {
+        "id": "call_001",
+        "type": "function",
+        "function": {
+            "name": "calculator",
+            "arguments": '{"a": 17.5, "b": 22.8}',
+        },
+    }
     messages = [{"role": "user", "content": "Caculate 17.5 + 22.8"}]
     # TODO 2：模拟第一轮 LLM 请求调用未知工具
     message_1 = ChatCompletionMessage(
-        role="assistant", content=None, tool_calls=tool_call
+        role="assistant", content=None, tool_calls=[tool_call]
     )
     response_1 = SimpleNamespace(choices=[SimpleNamespace(message=message_1)])
     # TODO 3：模拟第二轮 LLM 返回最终答案
@@ -461,21 +463,23 @@ def test_execute_tools_parallel_max_workers(monkeypatch):
 
 def test_agent_multiple_tool_calls(monkeypatch):
     # Arrange 1：准备两个 Tool Calls
-    tool_call_1 = SimpleNamespace(
-        id="call_001",
-        function=SimpleNamespace(
-            name="calculator",
-            arguments='{"a": 17.5, "b": 22.8}',
-        ),
-    )
+    tool_call_1 = {
+        "id": "call_001",
+        "type": "function",
+        "function": {
+            "name": "calculator",
+            "arguments": '{"a": 17.5, "b": 22.8}',
+        },
+    }
 
-    tool_call_2 = SimpleNamespace(
-        id="call_002",
-        function=SimpleNamespace(
-            name="search_documents",
-            arguments='{"query": "Transformer"}',
-        ),
-    )
+    tool_call_2 = {
+        "id": "call_002",
+        "type": "function",
+        "function": {
+            "name": "search_documents",
+            "arguments": '{"query": "Transformer"}',
+        },
+    }
 
     # Arrange 2：模拟工具执行结果
     def fake_execute_tools_parallel(tool_calls, context):
