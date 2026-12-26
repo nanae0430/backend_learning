@@ -1,4 +1,4 @@
-from models import UserMemory
+from app.db.models import UserMemory
 from sqlalchemy import select
 
 

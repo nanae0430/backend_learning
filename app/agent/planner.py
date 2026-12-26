@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from graphlib import TopologicalSorter
-from agent_demo import tools, AgentContext, run_agent
+from app.agent.runner import tools, AgentContext, run_agent
 import json
 
 SYSTEM_PROMPT = """

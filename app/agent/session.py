@@ -1,6 +1,6 @@
 import json
-from redis_demo import r
-from agent_demo import serialize_messages
+from app.core.redis_client import r
+from app.agent.runner import serialize_messages
 
 
 def save_session(session_id: str, messages: list):

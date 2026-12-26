@@ -1,6 +1,6 @@
 from RAG.pipeline.index_builder import build_index
-from redis_demo import r
-from rag_service import RAGService
+from app.core.redis_client import r
+from app.services.rag_service import RAGService
 
 
 def rebuild_index_task(task_id, source_dir, target_dir, rag_service: RAGService):

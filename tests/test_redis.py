@@ -1,21 +1,21 @@
 import json
-import redis_demo
+import app.core.redis_client as redis_client
 
 
 def test_cache_miss(monkeypatch):
     def fake_get(key):
         return None
 
-    monkeypatch.setattr(redis_demo.r, "get", fake_get)
+    monkeypatch.setattr(redis_client.r, "get", fake_get)
 
     set_calls = []
 
     def fake_set(key, value, ex):
         set_calls.append((key, value, ex))
 
-    monkeypatch.setattr(redis_demo.r, "set", fake_set)
+    monkeypatch.setattr(redis_client.r, "set", fake_set)
 
-    results = redis_demo.cached_search("Transformer", 5)
+    results = redis_client.cached_search("Transformer", 5)
 
     assert results["query"] == "Transformer"
     assert results["top_k"] == 5
@@ -34,16 +34,16 @@ def test_cached_hit(monkeypatch):
     def fake_get(key):
         return json.dumps(cached_data)
 
-    monkeypatch.setattr(redis_demo.r, "get", fake_get)
+    monkeypatch.setattr(redis_client.r, "get", fake_get)
 
     set_calls = []
 
     def fake_set(key, value, ex):
         set_calls.append((key, value, ex))
 
-    monkeypatch.setattr(redis_demo.r, "set", fake_set)
+    monkeypatch.setattr(redis_client.r, "set", fake_set)
 
-    results = redis_demo.cached_search("Transformer", 5)
+    results = redis_client.cached_search("Transformer", 5)
 
     assert results == cached_data
 

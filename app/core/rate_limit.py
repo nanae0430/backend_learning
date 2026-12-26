@@ -1,4 +1,4 @@
-from redis_demo import r
+from app.core.redis_client import r
 import time
 from fastapi import HTTPException
 

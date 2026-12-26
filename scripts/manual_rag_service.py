@@ -1,4 +1,4 @@
-from rag_service import RAGService
+from app.services.rag_service import RAGService
 from pathlib import Path
 from dotenv import dotenv_values
 from openai import OpenAI

@@ -1,13 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
-from main import app
-from database import Base, get_db, override_get_db, TestSessionLocal, test_engine
-import models
-from models import User
+from app.main import app
+from app.db.database import Base, get_db, override_get_db, TestSessionLocal, test_engine
+import app.db.models as models
+from app.db.models import User
 from sqlalchemy.orm import Session
-import main
+import app.main as main
 from RAG.pipeline.schema import Chunk
-from auth import create_access_token
+from app.core.security import create_access_token
 
 
 class FakeRAGService:

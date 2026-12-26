@@ -1,4 +1,4 @@
-from models import Document, User
+from app.db.models import Document, User
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 import pytest

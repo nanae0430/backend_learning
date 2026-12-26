@@ -1,7 +1,7 @@
 import logging, json
 from logging.handlers import TimedRotatingFileHandler, RotatingFileHandler
 from pathlib import Path
-from request_context import get_request_id
+from app.core.request_context import get_request_id
 from datetime import datetime, timezone, timedelta
 
 

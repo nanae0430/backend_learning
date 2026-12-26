@@ -3,14 +3,14 @@ from openai import OpenAI
 from dotenv import dotenv_values
 import json, time, random
 from pydantic import BaseModel, Field, ConfigDict, ValidationError
-from rag_service import RAGService
+from app.services.rag_service import RAGService
 from dataclasses import asdict, dataclass
 from typing import Literal
-from logging_config import logger as app_logger
+from app.core.logging_config import logger as app_logger
 from concurrent.futures import ThreadPoolExecutor
-from database import SessionLocal
-from services.memory_service import save_memory
-from agent_rag import evaluate_evidence
+from app.db.database import SessionLocal
+from app.services.memory_service import save_memory
+from app.agent.rag import evaluate_evidence
 
 logger = app_logger.getChild("agent")
 

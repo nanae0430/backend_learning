@@ -107,7 +107,7 @@ class LoginRequest(BaseModel):
 
 
 if __name__ == "__main__":
-    from schemas import SearchResponse
+    from app.schemas import SearchResponse
 
     data = {
         "query": "Transformer",

@@ -1,9 +1,9 @@
-from agent_demo import AgentContext, run_agent
+from app.agent.runner import AgentContext, run_agent
 import time
 from collections import Counter
 from dotenv import dotenv_values
 from pathlib import Path
-from rag_service import RAGService
+from app.services.rag_service import RAGService
 from openai import OpenAI
 import logging
 

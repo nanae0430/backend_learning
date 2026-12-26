@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from schemas import RegisterRequest, RegisterResponse, LoginRequest
-from models import User
+from app.schemas import RegisterRequest, RegisterResponse, LoginRequest
+from app.db.models import User
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
-from database import get_db
-from auth import (
+from app.db.database import get_db
+from app.core.security import (
     hash_password,
     verify_password,
     create_access_token,

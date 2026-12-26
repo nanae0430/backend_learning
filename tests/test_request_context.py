@@ -1,4 +1,4 @@
-from request_context import request_id, get_request_id
+from app.core.request_context import request_id, get_request_id
 
 
 def test_get_request_id():

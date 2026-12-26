@@ -1,8 +1,8 @@
 import json
 from fastapi import HTTPException
-from schemas import DocumentResponse
-from models import Document
-from redis_demo import r
+from app.schemas import DocumentResponse
+from app.db.models import Document
+from app.core.redis_client import r
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError

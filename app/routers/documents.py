@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, Response
-from schemas import DocumentResponse, DocumentCreate, DocumentUpdate
-from models import User
+from app.schemas import DocumentResponse, DocumentCreate, DocumentUpdate
+from app.db.models import User
 from sqlalchemy.orm import Session
 
-from database import get_db
-from routers.auth import get_current_user
-from services.document_service import (
+from app.db.database import get_db
+from app.routers.auth import get_current_user
+from app.services.document_service import (
     update_document_title,
     get_document_title,
     delete_document_,

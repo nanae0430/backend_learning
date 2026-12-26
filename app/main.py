@@ -9,16 +9,16 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-from schemas import (
+from app.schemas import (
     SourceResponse,
     AgentChatRequest,
     AgentChatResponse,
 )
-from redis_demo import r, cached_search
+from app.core.redis_client import r, cached_search
 import asyncio, time, uuid, shutil
 from pathlib import Path
-from rag_service import RAGService
-from index_tasks import rebuild_index_task
+from app.services.rag_service import RAGService
+from app.services.index_tasks import rebuild_index_task
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -27,17 +27,17 @@ from openai import (
     AuthenticationError,
     APIStatusError,
 )
-from models import User
-from database import get_db
+from app.db.models import User
+from app.db.database import get_db
 from sqlalchemy.orm import Session
-from agent_demo import run_agent, AgentContext
-from agent_session import save_session, load_session, trim_history
-from services.memory_service import load_memories, save_memory
-from logging_config import logger as app_logger
-from request_context import get_request_id, request_id
-from routers.auth import router as auth_router, get_current_user
-from routers.documents import router as documents_router
-from routers.rag import router as rag_router
+from app.agent.runner import run_agent, AgentContext
+from app.agent.session import save_session, load_session, trim_history
+from app.services.memory_service import load_memories, save_memory
+from app.core.logging_config import logger as app_logger
+from app.core.request_context import get_request_id, request_id
+from app.routers.auth import router as auth_router, get_current_user
+from app.routers.documents import router as documents_router
+from app.routers.rag import router as rag_router
 
 import os
 from dotenv import load_dotenv

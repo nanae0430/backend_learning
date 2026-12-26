@@ -1,13 +1,13 @@
 from unittest.mock import Mock, patch, call
 from types import SimpleNamespace
-from agent_demo import (
+from app.agent.runner import (
     run_agent,
     AgentContext,
     execute_tool,
     tool_registry,
     execute_tools_parallel,
 )
-from agent_session import trim_history, load_session, save_session, r
+from app.agent.session import trim_history, load_session, save_session, r
 import pytest, time
 from threading import Event, Lock
 from openai.types.chat import ChatCompletionMessage
@@ -561,7 +561,7 @@ def test_agent_multiple_tool_calls(monkeypatch):
 
 
 if __name__ == "__main__":
-    from agent_demo import serialize_messages
+    from app.agent.runner import serialize_messages
     import json
 
     messages = [

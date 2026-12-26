@@ -1,4 +1,4 @@
-import main, httpx, pytest, logging, asyncio, json, time
+import app.main as main, httpx, pytest, logging, asyncio, json, time
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -8,12 +8,12 @@ from openai import (
     APIStatusError,
 )
 from logging.handlers import TimedRotatingFileHandler
-from logging_config import JsonFormatter
+from app.core.logging_config import JsonFormatter
 from fastapi import HTTPException
 from unittest.mock import Mock
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
-import routers.rag as rag_router_module
+import app.routers.rag as rag_router_module
 
 
 def test_health(client):

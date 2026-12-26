@@ -1,9 +1,9 @@
 import json, asyncio, re
 from fastapi import APIRouter, Request, HTTPException
-from schemas import SearchResponse, AskResponse, AskRequest
+from app.schemas import SearchResponse, AskResponse, AskRequest
 from dataclasses import asdict
-from redis_demo import r
-from rate_limit import check_rate_limit
+from app.core.redis_client import r
+from app.core.rate_limit import check_rate_limit
 from RAG.pipeline.citation import validate_citations
 
 router = APIRouter(tags=["rag"])
