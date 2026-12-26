@@ -76,6 +76,17 @@ class SaveMemoryArgs(BaseModel):
     value: str = Field(min_length=1, max_length=500)
 
 
+def get_available_tools(context: AgentContext) -> list[dict]:
+    if context.allow_memory_write:
+        return tools
+    available_tools = []
+    for tool in tools:
+        if tool.get("function").get("name") == "save_memory":
+            continue
+        available_tools.append(tool)
+    return available_tools
+
+
 def execute_tools_parallel(tool_calls, context, max_workers=3):
     results = []
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -86,7 +97,7 @@ def execute_tools_parallel(tool_calls, context, max_workers=3):
         for tool_call, future in zip(tool_calls, futures):
             try:
                 results.append(future.result())
-            except Exception as exc:
+            except Exception:
                 result, trace = "Tool execution failed.", {
                     "tool_name": tool_call.function.name,
                     "tool_call_id": tool_call.id,
@@ -94,8 +105,8 @@ def execute_tools_parallel(tool_calls, context, max_workers=3):
                     "elapsed": None,
                     "attempts": None,
                 }
-                results.append({"result": result, "trace": trace})
-                logger.exception()
+                results.append((result, trace))
+                logger.exception("Parallel tool execution failed")
     return results
 
 
@@ -290,6 +301,7 @@ def run_agent(
             + json.dumps(user_memories, ensure_ascii=False)
         ),
     }
+    available_tools = get_available_tools(context)
     if rag_mode:
         memory_message["content"] = (
             RAG_SYSTEM_PROMPT + "\n\n" + memory_message["content"]
@@ -329,7 +341,7 @@ def run_agent(
         response = client.chat.completions.create(
             model=model,
             messages=[request_system_message, *messages],
-            tools=tools,
+            tools=available_tools,
             tool_choice="auto",
         )
         usage = getattr(response, "usage", None)
