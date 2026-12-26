@@ -1,6 +1,7 @@
 import logging, json
 from logging.handlers import TimedRotatingFileHandler, RotatingFileHandler
 from pathlib import Path
+from app.core.paths import PROJECT_ROOT
 from app.core.request_context import get_request_id
 from datetime import datetime, timezone, timedelta
 
@@ -34,7 +35,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(data, ensure_ascii=False)
 
 
-LOG_DIR = Path(__file__).resolve().parent / "logs"
+LOG_DIR = PROJECT_ROOT / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("app")

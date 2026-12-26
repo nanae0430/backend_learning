@@ -1,3 +1,4 @@
+from app.core.paths import PROJECT_ROOT
 from app.agent.runner import AgentContext, run_agent
 import time
 from collections import Counter
@@ -167,7 +168,7 @@ if __name__ == "__main__":
     ]
     max_steps = 5
 
-    config = dotenv_values(Path(__file__).resolve().parent / ".env")
+    config = dotenv_values(PROJECT_ROOT / ".env")
     # TODO 2: 获取 DEEPSEEK_API_KEY,DEEPSEEK_BASE_URL,DEEPSEEK_MODEL
     api_key = config.get("DEEPSEEK_API_KEY")
     base_url = config.get("DEEPSEEK_BASE_URL")

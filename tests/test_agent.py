@@ -78,7 +78,7 @@ def test_execute_tool_attempt(side_effect, attempts, call_count):
 
     search_mock.side_effect = side_effect
     with (
-        patch("agent_demo.time.sleep") as sleep_mock,
+        patch("app.agent.runner.time.sleep") as sleep_mock,
         patch.dict(tool_registry, {"calculator": search_mock}),
     ):
         result, trace = execute_tool(tool_call, context=context)
@@ -105,8 +105,8 @@ def test_execute_tool_timeout():
     ]
     with (
         patch.dict(tool_registry, {"calculator": search_mock}),
-        patch("agent_demo.random.uniform", side_effect=[0.3, 1.2]) as random_mock,
-        patch("agent_demo.time.sleep") as sleep_mock,
+        patch("app.agent.runner.random.uniform", side_effect=[0.3, 1.2]) as random_mock,
+        patch("app.agent.runner.time.sleep") as sleep_mock,
     ):
         result, trace = execute_tool(tool_call, context=context)
 
@@ -401,7 +401,7 @@ def test_execute_tools_parallel_order(monkeypatch):
         )
 
     monkeypatch.setattr(
-        "agent_demo.execute_tool",
+        "app.agent.runner.execute_tool",
         fake_execute_tool,
     )
 
@@ -444,7 +444,7 @@ def test_execute_tools_parallel_max_workers(monkeypatch):
         return "success", {"status": "success"}
 
     monkeypatch.setattr(
-        "agent_demo.execute_tool",
+        "app.agent.runner.execute_tool",
         fake_execute_tool,
     )
 
@@ -506,7 +506,7 @@ def test_agent_multiple_tool_calls(monkeypatch):
 
     # 临时替换真正的并行执行器
     monkeypatch.setattr(
-        "agent_demo.execute_tools_parallel",
+        "app.agent.runner.execute_tools_parallel",
         fake_execute_tools_parallel,
     )
 

@@ -2,10 +2,9 @@ from app.services.rag_service import RAGService
 from pathlib import Path
 from dotenv import dotenv_values
 from openai import OpenAI
+from app.core.paths import PROJECT_ROOT
 
-# 读取项目根目录下的 .env
-config = dotenv_values(Path(__file__).resolve().parent / ".env")
-
+config = dotenv_values(PROJECT_ROOT / ".env")
 api_key = config.get("DEEPSEEK_API_KEY")
 base_url = config.get("DEEPSEEK_BASE_URL")
 model = config.get("DEEPSEEK_MODEL")
