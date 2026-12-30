@@ -18,7 +18,7 @@ from app.core.redis_client import r, cached_search
 import asyncio, time, uuid, shutil
 from pathlib import Path
 from app.services.rag_service import RAGService
-from app.services.index_tasks import rebuild_index_task
+from app.services.index_tasks import append_index_task
 from openai import (
     OpenAI,
     APITimeoutError,
@@ -174,7 +174,7 @@ def upload_document(
     key = f"index_task:{task_id}:status"
     r.set(key, "PENDING", ex=3600)
     background_tasks.add_task(
-        rebuild_index_task,
+        append_index_task,
         task_id=task_id,
         source_dir=folder,
         target_dir=target_dir,
