@@ -11,3 +11,4 @@ openai==3.68.0
 sentence-transformers==6.3.0
 numpy==2.2.6
 python-multipart
+jieba
