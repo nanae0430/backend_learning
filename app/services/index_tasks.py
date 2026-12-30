@@ -30,9 +30,9 @@ def append_index_task(task_id, source_dir, target_dir, rag_service: RAGService):
     key = f"index_task:{task_id}:status"
 
     # TODO 1：设置 RUNNING 状态
-    r.set(key, "RUNNING", ex=3600)
     try:
         with rag_service.index_update_lock:
+            r.set(key, "RUNNING", ex=3600)
             append_index(
                 documents=load_documents(source_dir),
                 old_index_dir=rag_service.index_dir,
