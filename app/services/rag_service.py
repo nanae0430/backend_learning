@@ -1,5 +1,6 @@
+from threading import Lock
+from pathlib import Path
 from sentence_transformers import SentenceTransformer, CrossEncoder
-
 from RAG.pipeline.generator import generate_answer
 from RAG.pipeline.storage import load_index, load_bm25_index
 from RAG.pipeline.query_pipeline import retrieve
@@ -9,6 +10,8 @@ from RAG.pipeline.prompt_builder import build_prompt
 class RAGService:
 
     def __init__(self, index_dir: str):
+        self.index_dir = Path(index_dir)
+        self.index_update_lock = Lock()
 
         self.embedding_model = SentenceTransformer(
             "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -47,6 +50,7 @@ class RAGService:
             raise ValueError("Index components mismatch")
 
         self.index_snapshot = embeddings, chunks, bm25_index
+        self.index_dir = Path(new_index_dir)
 
     def prepare_answer(self, query: str, top_k: int = 5, use_reranker=True):
         # 1. 调用 self.search()
